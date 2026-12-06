@@ -1,0 +1,162 @@
+import type { EmailContent } from "./email";
+import { strings } from "./i18n";
+import { formatPhone } from "./phone";
+import { formatDate, formatTime } from "./time";
+import type { Lang } from "./validation";
+
+export function escapeHtml(s: string): string {
+  return s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+type Row = [label: string, value: string];
+
+function layout(opts: {
+  lang: string;
+  title: string;
+  paragraphs: string[];
+  rows?: Row[];
+  footer?: string;
+  cta?: { label: string; url: string };
+}): string {
+  const dir = opts.lang === "ar" ? "rtl" : "ltr";
+  const align = dir === "rtl" ? "right" : "left";
+  const rows = (opts.rows ?? [])
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:6px 12px 6px 0;color:#6b6257;white-space:nowrap;vertical-align:top">${escapeHtml(k)}</td><td style="padding:6px 0;color:#1f1a14;font-weight:600">${escapeHtml(v).replaceAll("\n", "<br>")}</td></tr>`,
+    )
+    .join("");
+  return `<!doctype html><html lang="${opts.lang}" dir="${dir}"><body style="margin:0;background:#f4f1ea;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px;text-align:${align}" dir="${dir}">
+<tr><td style="font-size:20px;font-weight:700;color:#1f1a14;padding-bottom:12px">${escapeHtml(opts.title)}</td></tr>
+${opts.paragraphs.map((p) => `<tr><td style="font-size:15px;line-height:1.55;color:#3a332b;padding-bottom:10px">${escapeHtml(p)}</td></tr>`).join("")}
+${rows ? `<tr><td style="padding:8px 0 4px"><table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px">${rows}</table></td></tr>` : ""}
+${opts.cta ? `<tr><td style="padding:16px 0 4px"><a href="${escapeHtml(opts.cta.url)}" style="display:inline-block;background:#1f1a14;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:600;font-size:15px">${escapeHtml(opts.cta.label)}</a></td></tr>` : ""}
+${opts.footer ? `<tr><td style="font-size:13px;color:#6b6257;padding-top:16px;border-top:1px solid #eee5d8">${escapeHtml(opts.footer)}</td></tr>` : ""}
+</table></td></tr></table></body></html>`;
+}
+
+function textOf(
+  title: string,
+  paragraphs: string[],
+  rows: Row[] = [],
+  footer?: string,
+  cta?: { label: string; url: string },
+): string {
+  return [
+    title,
+    "",
+    ...paragraphs,
+    "",
+    ...rows.map(([k, v]) => `${k} : ${v}`),
+    cta ? `\n${cta.label} : ${cta.url}` : "",
+    footer ? `\n${footer}` : "",
+  ]
+    .join("\n")
+    .trim();
+}
+
+export type BookingInfo = {
+  restaurantName: string;
+  firstName: string;
+  date: string;
+  startMin: number;
+  partySize: number;
+  note?: string | null;
+  lang: Lang;
+};
+
+export type CustomerEmailKind = "received" | "confirmed" | "declined" | "updated" | "cancelled";
+
+/** Emails to the customer, in their language. */
+export function customerEmail(kind: CustomerEmailKind, b: BookingInfo, reason?: string | null): EmailContent {
+  const s = strings(b.lang).mail;
+  const subject = {
+    received: s.receivedSubject,
+    confirmed: s.confirmedSubject,
+    declined: s.declinedSubject,
+    updated: s.updatedSubject,
+    cancelled: s.cancelledSubject,
+  }[kind](b.restaurantName);
+  const intro = {
+    received: s.receivedIntro,
+    confirmed: s.confirmedIntro,
+    declined: s.declinedIntro,
+    updated: s.updatedIntro,
+    cancelled: s.cancelledIntro,
+  }[kind];
+  const rows: Row[] = [
+    [s.when, formatDate(b.date, b.lang)],
+    [s.at, formatTime(b.startMin, b.lang)],
+    [s.guests, String(b.partySize)],
+  ];
+  if (b.note && (kind === "received" || kind === "confirmed")) rows.push([s.yourNote, b.note]);
+  if (reason) rows.push([s.reason, reason]);
+  const paragraphs = [s.hello(b.firstName), intro];
+  return {
+    subject,
+    html: layout({ lang: b.lang, title: b.restaurantName, paragraphs, rows, footer: s.contact }),
+    text: textOf(b.restaurantName, paragraphs, rows, s.contact),
+  };
+}
+
+/** Notification to the restaurant (French: the dashboard is in French). */
+export function restaurantNewRequestEmail(
+  b: BookingInfo & { lastName: string; phone: string; email: string },
+  url: string,
+): EmailContent {
+  const title = `Nouvelle demande : ${b.firstName} ${b.lastName}, ${b.partySize} pers.`;
+  const rows: Row[] = [
+    ["Date", formatDate(b.date, "fr")],
+    ["Heure", formatTime(b.startMin, "fr")],
+    ["Personnes", String(b.partySize)],
+    ["Téléphone", formatPhone(b.phone)],
+    ["Email", b.email],
+  ];
+  if (b.note) rows.push(["Note", b.note]);
+  const cta = { label: "Accepter ou refuser", url };
+  const paragraphs = [`Une demande de réservation est arrivée pour ${b.restaurantName}.`];
+  return {
+    subject: `${b.restaurantName} : nouvelle demande, ${formatDate(b.date, "fr", { weekday: "short", day: "numeric", month: "short", year: undefined })} ${formatTime(b.startMin, "fr")}, ${b.partySize} pers.`,
+    html: layout({ lang: "fr", title, paragraphs, rows, cta }),
+    text: textOf(title, paragraphs, rows, undefined, cta),
+  };
+}
+
+export function inviteEmail(restaurantName: string, url: string, reset = false): EmailContent {
+  const title = reset ? "Réinitialiser votre mot de passe" : `Votre espace réservations ${restaurantName}`;
+  const paragraphs = reset
+    ? ["Cliquez sur le bouton pour choisir un nouveau mot de passe. Le lien est valable 2 heures."]
+    : [
+        `Un espace a été créé pour gérer les réservations de ${restaurantName} : accepter ou refuser les demandes, voir le planning et les fiches clients.`,
+        "Cliquez sur le bouton pour choisir votre mot de passe. Le lien est valable 14 jours.",
+      ];
+  const cta = { label: reset ? "Choisir un nouveau mot de passe" : "Activer mon compte", url };
+  return {
+    subject: title,
+    html: layout({ lang: "fr", title, paragraphs, cta }),
+    text: textOf(title, paragraphs, [], undefined, cta),
+  };
+}
+
+export function testEmail(restaurantName: string): EmailContent {
+  const title = `${restaurantName} : email de test`;
+  const paragraphs = ["Cet email confirme que l'envoi depuis la plateforme de réservations fonctionne."];
+  return { subject: title, html: layout({ lang: "fr", title, paragraphs }), text: textOf(title, paragraphs) };
+}
+
+/** Pre-filled SMS / WhatsApp message for the one-tap buttons. */
+export function smsText(kind: "confirmed" | "declined" | "cancelled", b: BookingInfo): string {
+  const s = strings(b.lang).sms;
+  const d = formatDate(b.date, b.lang, { weekday: "long", day: "numeric", month: "long", year: undefined });
+  const h = formatTime(b.startMin, b.lang);
+  if (kind === "confirmed") return s.confirmed(b.firstName, b.restaurantName, d, h, b.partySize);
+  if (kind === "declined") return s.declined(b.firstName, b.restaurantName, d, h);
+  return s.cancelled(b.firstName, b.restaurantName, d, h);
+}

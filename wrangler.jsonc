@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker name in the Cloudflare dashboard (Workers & Pages → reservations).
+  "name": "reservations",
+  // worker.ts wraps the OpenNext worker: per-restaurant framing rules + the monthly GDPR clean-up (cron).
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Used by the OpenNext adapter to call the Worker itself; "service" must equal "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "reservations"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "reservations",
+      // Replace with the id printed by: npx wrangler d1 create reservations --jurisdiction eu
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 1st of each month, 03:00 UTC: anonymise customers inactive for 3 years.
+  "triggers": { "crons": ["0 3 1 * *"] },
+  // Variables and secrets are set in the dashboard (Settings → Variables and Secrets); keep them on deploy.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

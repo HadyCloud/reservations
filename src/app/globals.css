@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Light only. Declared explicitly so the embedded form stays transparent on sites that declare a dark
+   colour scheme: an iframe whose scheme differs from its host's gets an opaque backdrop. */
+:root {
+  color-scheme: light;
+}
+
+/* Public booking form. Colours come from the integration code (see src/lib/theme.ts). */
+.resa {
+  /* Opaque mix, strong enough for small text (≥ 4.5:1 on the integration's background). */
+  --resa-muted: color-mix(in srgb, var(--resa-fg) 80%, var(--resa-bg));
+  --resa-line: color-mix(in srgb, var(--resa-fg) 18%, transparent);
+  --resa-field: color-mix(in srgb, var(--resa-fg) 4%, var(--resa-bg));
+  --resa-soft: color-mix(in srgb, var(--resa-accent) 10%, var(--resa-bg));
+  color: var(--resa-fg);
+  font-family: var(--resa-font, var(--font-sans));
+}
+.resa-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.resa-input {
+  width: 100%;
+  min-height: 2.875rem;
+  border: 1px solid var(--resa-line);
+  background: var(--resa-field);
+  border-radius: calc(var(--resa-radius) * 0.75);
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: inherit;
+}
+.resa-input::placeholder {
+  color: var(--resa-muted);
+  opacity: 1;
+}
+.resa-input:focus-visible,
+.resa-slot:has(input:focus-visible),
+.resa-btn:focus-visible {
+  outline: 2px solid var(--resa-accent);
+  outline-offset: 2px;
+}
+.resa-input[aria-invalid="true"] {
+  border-color: #c0261a;
+}
+.resa-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--resa-line);
+  border-radius: calc(var(--resa-radius) * 0.75);
+  background: var(--resa-field);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.resa-slot:has(input:checked) {
+  background: var(--resa-accent);
+  border-color: var(--resa-accent);
+  color: var(--resa-accent-fg);
+}
+.resa-slot:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.resa-btn {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: var(--resa-radius);
+  background: var(--resa-accent);
+  color: var(--resa-accent-fg);
+  font-weight: 650;
+  padding: 0.85rem 1.25rem;
+  cursor: pointer;
+}
+.resa-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.resa-error {
+  color: #c0261a;
+  font-size: 0.8125rem;
+  margin-top: 0.3rem;
+}

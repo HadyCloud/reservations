@@ -1,0 +1,114 @@
+# Réservations
+
+Online reservations for the restaurants whose websites we build. One platform, many restaurants:
+
+- **Booking form** (`/r/<slug>`): shown inside the restaurant's own website through a small code snippet (iframe
+  that sizes itself), or opened as a direct link (Instagram, Google, WhatsApp). French, English, Arabic (RTL).
+- **Restaurant space** (`/app/<slug>`, phone-first): accept or refuse requests, day-by-day planning with a calendar,
+  filters (Tout · En attente · À venir · Terminées · Annulées), customer sheets, edits, phone bookings, settings.
+  Customers are told by email (the restaurant's own Brevo account) or by a one-tap SMS / WhatsApp message.
+- **Platform admin** (`/admin`, us): add a client restaurant (name, website, capacity, hours, reservation email and
+  phone, its Brevo settings, the restaurateur's account) and get the code to paste into its website.
+
+Maison L (Lille) is the first restaurant.
+
+## Stack
+
+Next.js 16 (App Router) on Cloudflare Workers through OpenNext, Cloudflare D1 (SQLite, EU), Tailwind 4, zod.
+Emails through each restaurant's Brevo account. No other service.
+
+| Path | What |
+|---|---|
+| `src/app/r/[slug]` | Public booking form (+ `public/embed.js`, the loader pasted in websites) |
+| `src/app/api/r/[slug]` | Availability and booking API used by the form |
+| `src/app/app/[slug]` | Restaurant space |
+| `src/app/admin` | Platform admin |
+| `src/lib/slots.ts`, `capacity.ts` | Bookable times and capacity (pure, unit-tested) |
+| `src/lib/repo.ts` | All SQL; every business query is scoped by `restaurant_id` |
+| `migrations/` | D1 schema (applied on every deploy) |
+| `worker.ts` | Wraps the OpenNext worker: per-restaurant framing rules (`frame-ancestors`) and the monthly cron |
+
+### Rules worth knowing
+
+- **Capacity**: a booking holds its covers for the table duration (Maison L: 1h30). A time is offered only if, at
+  every moment of the stay, pending + confirmed covers plus the new party stay within capacity (Maison L: 80). The
+  check and the insert are one SQL statement, so two customers can never take the same last seats. The restaurant
+  can force a phone booking beyond capacity.
+- **Times**: from opening to closing minus the last-booking margin (1h by default), every 30 min; at least 2h ahead,
+  at most 60 days ahead; online parties up to 10. All editable per restaurant in Réglages.
+- **Framing**: the form only displays on the restaurant's declared website (with or without `www`) and the extra
+  addresses listed in its admin sheet. Every other page refuses to be framed.
+- **Anti-spam**: honeypot field, rate limits (per IP, max 3 pending requests per phone), optional Cloudflare Turnstile.
+- **GDPR**: customers with no booking for 3 years are anonymised by a monthly cron (1st of the month, 03:00 UTC).
+
+## Local development
+
+```bash
+pnpm install
+pnpm db:migrate:local
+pnpm seed:maison-l          # Maison L with its real hours, 80 covers, 1h30
+pnpm dev                    # http://localhost:3000/setup  (code: dev-setup)
+```
+
+`next dev` works without any secret (development fallbacks). To run the real Workers build locally
+(`pnpm cf:preview`, http://localhost:8787), create a `.dev.vars` file (git-ignored):
+
+```
+SESSION_SECRET=<random string>
+ENCRYPTION_KEY=<32 random bytes, base64>
+SETUP_TOKEN=<any code>
+```
+
+## Tests
+
+```bash
+pnpm typecheck && pnpm lint && pnpm test   # unit tests (real SQLite engine for the SQL)
+pnpm cf:build && pnpm e2e                  # end to end on the Workers build, fresh local D1
+```
+
+The end-to-end test tells the whole story: admin set-up, a restaurant and its restaurateur, a booking from a fake
+restaurant website through the embed code, acceptance, refusal, capacity, isolation between restaurants.
+`PW_CHROMIUM=/path/to/chrome` uses a Chromium already installed on the machine.
+
+## Deploy (Cloudflare, once)
+
+1. **Database** (EU):
+   ```bash
+   npx wrangler d1 create reservations --jurisdiction eu
+   ```
+   Put the printed `database_id` in `wrangler.jsonc` and commit.
+2. **Worker**: Cloudflare → Workers & Pages → Create → Import a repository → `HadyCloud/reservations`.
+   - Project name: `reservations` (must match `name` in `wrangler.jsonc`)
+   - Build command: `npx opennextjs-cloudflare build`
+   - Deploy command: `npx wrangler d1 migrations apply DB --remote && npx opennextjs-cloudflare deploy`
+
+   Every push to `main` then deploys, migrations included. If the migration step is refused (token without D1
+   rights), run `migrations/0001_init.sql` once in the D1 console of the dashboard.
+3. **Secrets**: Worker → Settings → Variables and Secrets (type *Secret*):
+
+   | Name | Value |
+   |---|---|
+   | `ENCRYPTION_KEY` | 32 random bytes, base64 (encrypts the restaurants' Brevo keys; never change it, or re-enter every key) |
+   | `SESSION_SECRET` | long random string |
+   | `SETUP_TOKEN` | any code, used once to create the admin account |
+   | `PUBLIC_URL` | the platform address, e.g. `https://reservations.<account>.workers.dev` (links in emails) |
+   | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | optional, from Cloudflare → Turnstile (widget for the platform's domain) |
+
+   Random values without installing anything, in any browser console:
+   `btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))`
+4. **Admin account**: open `/setup`, enter `SETUP_TOKEN`, choose your email and password. `/setup` locks itself
+   once an admin exists.
+
+## Adding a restaurant
+
+1. `/admin` → **Nouveau restaurant**: name, website, capacity, hours, reservation email (receives the requests and
+   the customers' replies), phone (optional), restaurateur's email. For Maison L you can instead run
+   `pnpm seed:maison-l --remote --allow=<site preview address>` and add the restaurateur in its sheet.
+2. **Emails**: in the restaurant's Brevo account, add and validate the sender address (menu Expéditeurs), create an
+   API key (SMTP & API → Clés API, it starts with `xkeysib-`), and paste both in the restaurant's sheet. Use
+   **Envoyer un email de test**. The key is stored encrypted and never shown again. Until then, bookings work and
+   the restaurateur informs customers by SMS in one tap. A `@gmail.com` sender sent through Brevo lands in spam more
+   often: authenticating a domain in Brevo (3 DNS records, no mailbox needed) fixes it.
+3. **Restaurateur**: they receive an activation link by email (or the admin copies it from the sheet and sends it).
+4. **Website**: copy the code from the sheet (HTML snippet, React component, or direct link) where the section must
+   appear. For the Maison L website, set the build variable `NEXT_PUBLIC_RESERVATIONS_URL` to the platform address.

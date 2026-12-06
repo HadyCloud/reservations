@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { formatDate } from "@/lib/time";
+import { cx } from "./ui";
+
+const DAYS = ["L", "M", "M", "J", "V", "S", "D"];
+
+function shiftMonth(month: string, delta: number): string {
+  const [y = 2026, m = 1] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/** Month grid; days with bookings get a dot (amber if a request is waiting). */
+export function Calendar({
+  month,
+  selected,
+  today,
+  busy,
+  hrefFor,
+}: {
+  month: string; // YYYY-MM
+  selected: string | null;
+  today: string;
+  busy: Map<string, { covers: number; pending: number }>;
+  hrefFor: (params: { date?: string; month?: string }) => string;
+}) {
+  const [y = 2026, m = 1] = month.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7; // Monday first
+  const label = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    first,
+  );
+  const cells: (string | null)[] = [
+    ...Array.from({ length: offset }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
+  ];
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <Link
+          href={hrefFor({ month: shiftMonth(month, -1) })}
+          className="rounded-lg px-2 py-1 text-stone-600 hover:bg-stone-100"
+          aria-label="Mois précédent"
+        >
+          ←
+        </Link>
+        <p className="text-sm font-semibold capitalize text-stone-900">{label}</p>
+        <Link
+          href={hrefFor({ month: shiftMonth(month, 1) })}
+          className="rounded-lg px-2 py-1 text-stone-600 hover:bg-stone-100"
+          aria-label="Mois suivant"
+        >
+          →
+        </Link>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs">
+        {DAYS.map((d, i) => (
+          <span key={i} className="py-1 font-semibold text-stone-500">
+            {d}
+          </span>
+        ))}
+        {cells.map((date, i) => {
+          if (!date) return <span key={i} />;
+          const info = busy.get(date);
+          return (
+            <Link
+              key={date}
+              href={hrefFor({ date })}
+              aria-current={date === selected ? "date" : undefined}
+              aria-label={`${formatDate(date, "fr", { weekday: "long", day: "numeric", month: "long", year: undefined })}${info ? `, ${info.covers} couverts${info.pending ? `, ${info.pending} en attente` : ""}` : ""}`}
+              className={cx(
+                "relative flex aspect-square flex-col items-center justify-center rounded-lg text-[0.8rem] tabular-nums",
+                date === selected ? "bg-stone-900 font-bold text-white" : "hover:bg-stone-100",
+                date === today && date !== selected && "font-bold text-emerald-700 ring-1 ring-emerald-600",
+                date < today && date !== selected && "text-stone-500",
+              )}
+            >
+              {Number(date.slice(8))}
+              {info && (
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    "absolute bottom-1 size-1.5 rounded-full",
+                    info.pending ? "bg-amber-500" : date === selected ? "bg-white" : "bg-emerald-600",
+                  )}
+                />
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

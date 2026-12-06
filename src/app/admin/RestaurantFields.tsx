@@ -1,0 +1,172 @@
+import { HoursEditor } from "@/components/HoursEditor";
+import { Card, Field, SelectField, TextArea } from "@/components/ui";
+import { formatPhone } from "@/lib/phone";
+import type { Restaurant } from "@/lib/repo";
+import type { WeekHours } from "@/lib/settings";
+
+const LUNCH = { open: "12:00", close: "15:00" };
+const DINNER = { open: "19:00", close: "23:00" };
+
+/** Starting point for a new restaurant: lunch and dinner every day, adjusted in the editor. */
+export const STARTER_HOURS: WeekHours = {
+  0: [LUNCH, DINNER],
+  1: [LUNCH, DINNER],
+  2: [LUNCH, DINNER],
+  3: [LUNCH, DINNER],
+  4: [LUNCH, DINNER],
+  5: [LUNCH, DINNER],
+  6: [LUNCH, DINNER],
+};
+
+/** Fields shared by "Nouveau restaurant" and the restaurant sheet in /admin. */
+export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant }) {
+  return (
+    <>
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Restaurant</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Nom"
+            name="name"
+            required
+            maxLength={80}
+            defaultValue={r?.name}
+            placeholder="Maison L"
+          />
+          {!r && (
+            <Field
+              label="Identifiant (dans le lien)"
+              name="slug"
+              maxLength={40}
+              pattern="[a-z0-9\-]*"
+              placeholder="maison-l"
+              hint="Minuscules, chiffres et tirets. Laissez vide pour le générer depuis le nom. Il ne change plus ensuite."
+            />
+          )}
+          <Field
+            label="Site web"
+            name="website"
+            type="url"
+            required
+            defaultValue={r?.website}
+            placeholder="https://www.restaurant.fr"
+            hint="Le formulaire ne s'affiche que sur ce site (avec ou sans www)."
+          />
+          <TextArea
+            label="Autres adresses autorisées (facultatif)"
+            name="allowed_origins"
+            rows={2}
+            defaultValue={r?.allowedOrigins.join("\n")}
+            placeholder="https://restaurant.workers.dev"
+            hint="Une adresse par ligne, par exemple celle de la prévisualisation du site."
+          />
+        </div>
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Capacité et horaires</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Couverts en même temps (capacité)"
+            name="capacity"
+            type="number"
+            min={1}
+            max={5000}
+            required
+            defaultValue={r?.capacity}
+            placeholder="80"
+          />
+          {r ? (
+            <p className="self-end text-sm text-stone-600">
+              Durée d&apos;une table, pas des créneaux, délais : dans les Réglages de l&apos;espace
+              restaurant.
+            </p>
+          ) : (
+            <SelectField label="Durée d'une table" name="durationMin" defaultValue="90">
+              {[60, 75, 90, 105, 120, 150, 180].map((m) => (
+                <option key={m} value={m}>
+                  {Math.floor(m / 60)}h{m % 60 ? String(m % 60).padStart(2, "0") : ""}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </div>
+        <div>
+          <p className="mb-2 text-sm font-semibold text-stone-800">Horaires d&apos;ouverture</p>
+          <HoursEditor name="hours" initial={r?.hours ?? STARTER_HOURS} />
+          <p className="mt-2 text-xs text-stone-500">
+            Dernière réservation 1h avant la fermeture (modifiable dans les Réglages).
+          </p>
+        </div>
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Contact des réservations</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Email de réservation"
+            name="reservation_email"
+            type="email"
+            required
+            defaultValue={r?.reservation_email}
+            placeholder="contact@restaurant.fr"
+            hint="Reçoit les nouvelles demandes. Les clients qui répondent à un email écrivent ici."
+          />
+          <Field
+            label="Téléphone (facultatif)"
+            name="reservation_phone"
+            type="tel"
+            defaultValue={r?.reservation_phone ? formatPhone(r.reservation_phone) : ""}
+            hint="Proposé aux groupes trop nombreux pour réserver en ligne."
+          />
+        </div>
+      </Card>
+
+      <Card className="space-y-4">
+        <div>
+          <h2 className="text-lg font-bold">Emails aux clients (compte Brevo du restaurant)</h2>
+          <p className="mt-1 text-sm text-stone-600">
+            Chaque restaurant envoie depuis son propre compte Brevo (gratuit, 300 emails par jour). Dans Brevo
+            : ajoutez et validez l&apos;adresse expéditeur (menu Expéditeurs), puis créez une clé API (menu
+            SMTP &amp; API → Clés API). Sans ces réglages, les réservations marchent quand même : le
+            restaurateur prévient ses clients par SMS en un clic.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Adresse expéditeur (validée dans Brevo)"
+            name="email_from"
+            type="email"
+            defaultValue={r?.email_from ?? ""}
+            placeholder="restaurant@gmail.com"
+          />
+          <Field
+            label="Nom affiché"
+            name="email_from_name"
+            defaultValue={r?.email_from_name ?? ""}
+            placeholder={r?.name ?? "Nom du restaurant"}
+          />
+          <Field
+            label="Clé API Brevo"
+            name="brevo_key"
+            type="password"
+            autoComplete="new-password"
+            spellCheck={false}
+            placeholder={r?.brevo_key_enc ? "•••••••• (enregistrée)" : "xkeysib-…"}
+            hint={
+              r?.brevo_key_enc
+                ? "Une clé est enregistrée (chiffrée, jamais réaffichée). Laissez vide pour la garder."
+                : "Stockée chiffrée, jamais réaffichée."
+            }
+          />
+          {r?.brevo_key_enc && (
+            <label className="flex items-center gap-2 self-end pb-3 text-sm text-stone-700">
+              <input type="checkbox" name="remove_brevo_key" value="1" className="size-4" />
+              Supprimer la clé enregistrée
+            </label>
+          )}
+        </div>
+      </Card>
+    </>
+  );
+}

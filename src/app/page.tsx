@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AuthShell } from "@/components/AuthShell";
+import { buttonClass } from "@/components/ui";
+import { currentUser, userRestaurants } from "@/lib/auth";
+import { logoutAction } from "@/lib/auth-actions";
+
+/** Entry point: platform admins go to /admin, restaurant staff to their restaurant. */
+export default async function Home() {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  if (user.is_platform_admin) redirect("/admin");
+  const restaurants = await userRestaurants(user.id);
+  if (restaurants.length === 1 && restaurants[0]) redirect(`/app/${restaurants[0].slug}`);
+  return (
+    <AuthShell title={restaurants.length ? "Choisir un restaurant" : "Aucun restaurant"}>
+      {restaurants.length ? (
+        <ul className="space-y-2">
+          {restaurants.map((r) => (
+            <li key={r.slug}>
+              <Link href={`/app/${r.slug}`} className={buttonClass("secondary", "w-full justify-between")}>
+                {r.name} <span aria-hidden="true">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-stone-600">
+          Votre compte n&apos;est rattaché à aucun restaurant. Contactez votre administrateur.
+        </p>
+      )}
+      <form action={logoutAction} className="mt-4">
+        <button type="submit" className="text-sm text-stone-600 underline underline-offset-4">
+          Se déconnecter
+        </button>
+      </form>
+    </AuthShell>
+  );
+}

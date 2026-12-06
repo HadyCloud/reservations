@@ -1,0 +1,24 @@
+# Secrets
+.env*
+!.env.example
+
+# Dependencies & builds
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.dev.vars*
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+
+# Tests & reports
+coverage/
+playwright-report/
+test-results/
+
+# OS / editor
+.DS_Store
+.claude/settings.local.json
+

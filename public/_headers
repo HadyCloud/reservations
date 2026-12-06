@@ -1,0 +1,4 @@
+# Cloudflare serves files from public/ directly (before the Worker).
+/embed.js
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *

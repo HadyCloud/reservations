@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AuthShell } from "@/components/AuthShell";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Field } from "@/components/ui";
+import { currentUser } from "@/lib/auth";
+import { loginAction } from "@/lib/auth-actions";
+
+export const metadata = { title: "Connexion" };
+
+export default async function LoginPage() {
+  if (await currentUser()) redirect("/");
+  return (
+    <AuthShell
+      title="Connexion"
+      footer={
+        <Link className="underline underline-offset-4" href="/forgot">
+          Mot de passe oublié ?
+        </Link>
+      }
+    >
+      <ActionForm action={loginAction} className="space-y-4">
+        <Field label="Email" name="email" type="email" autoComplete="username" required autoFocus />
+        <Field
+          label="Mot de passe"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+        <SubmitButton className="w-full" pendingLabel="Connexion…">
+          Se connecter
+        </SubmitButton>
+      </ActionForm>
+    </AuthShell>
+  );
+}

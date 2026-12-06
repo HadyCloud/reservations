@@ -1,0 +1,106 @@
+import Link from "next/link";
+import { Badge, buttonClass, Card, PageTitle } from "@/components/ui";
+import { requirePlatformAdmin } from "@/lib/auth";
+import { db } from "@/lib/env";
+import { zonedNow } from "@/lib/time";
+
+export const metadata = { title: "Restaurants" };
+
+type Row = {
+  slug: string;
+  name: string;
+  website: string;
+  capacity: number;
+  active: number;
+  email_ok: number;
+  pending: number;
+  upcoming: number;
+  members: number;
+  activated: number;
+};
+
+export default async function AdminHome() {
+  await requirePlatformAdmin();
+  const today = zonedNow(new Date(), "Europe/Paris").date;
+  const { results: rows } = await db()
+    .prepare(
+      `SELECT r.slug, r.name, r.website, r.capacity, r.active,
+         (r.email_from IS NOT NULL AND r.brevo_key_enc IS NOT NULL) AS email_ok,
+         (SELECT COUNT(*) FROM reservations x WHERE x.restaurant_id = r.id AND x.status = 'pending' AND x.date >= ?1) AS pending,
+         (SELECT COUNT(*) FROM reservations x WHERE x.restaurant_id = r.id AND x.status = 'confirmed' AND x.date >= ?1) AS upcoming,
+         (SELECT COUNT(*) FROM memberships m WHERE m.restaurant_id = r.id) AS members,
+         (SELECT COUNT(*) FROM memberships m JOIN users u ON u.id = m.user_id
+           WHERE m.restaurant_id = r.id AND u.password_hash IS NOT NULL) AS activated
+       FROM restaurants r ORDER BY r.active DESC, r.name`,
+    )
+    .bind(today)
+    .all<Row>();
+
+  return (
+    <div>
+      <PageTitle
+        aside={
+          <Link href="/admin/new" className={buttonClass("primary")}>
+            + Nouveau restaurant
+          </Link>
+        }
+      >
+        Restaurants
+      </PageTitle>
+      {rows.length === 0 ? (
+        <Card className="text-center">
+          <p className="text-stone-700">Aucun restaurant pour l&apos;instant.</p>
+          <p className="mt-1 text-sm text-stone-500">
+            Ajoutez votre premier client : vous obtiendrez le code de la section « Réserver » à coller dans
+            son site.
+          </p>
+          <Link href="/admin/new" className={buttonClass("primary", "mt-4")}>
+            Ajouter un restaurant
+          </Link>
+        </Card>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {rows.map((r) => (
+            <li key={r.slug}>
+              <Card className="flex h-full flex-col gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/${r.slug}`}
+                      className="text-lg font-bold text-stone-900 hover:underline"
+                    >
+                      {r.name}
+                    </Link>
+                    <p className="truncate text-sm text-stone-500">{r.website.replace(/^https?:\/\//, "")}</p>
+                  </div>
+                  {r.active ? null : <Badge tone="cancelled">Désactivé</Badge>}
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <Badge tone={r.pending ? "pending" : "neutral"}>{r.pending} en attente</Badge>
+                  <Badge>{r.upcoming} à venir</Badge>
+                  <Badge>{r.capacity} couverts</Badge>
+                  <Badge tone={r.email_ok ? "confirmed" : "pending"}>
+                    {r.email_ok ? "Emails configurés" : "Emails non configurés"}
+                  </Badge>
+                  <Badge tone={r.members && r.activated === r.members ? "neutral" : "pending"}>
+                    {r.members === 0
+                      ? "Aucun compte"
+                      : `${r.activated}/${r.members} compte${r.members > 1 ? "s" : ""} activé${r.activated > 1 ? "s" : ""}`}
+                  </Badge>
+                </div>
+                <div className="mt-auto flex flex-wrap gap-2">
+                  <Link href={`/admin/${r.slug}`} className={buttonClass("secondary", "min-h-10")}>
+                    Fiche et code
+                  </Link>
+                  <Link href={`/app/${r.slug}`} className={buttonClass("ghost", "min-h-10")}>
+                    Ouvrir l&apos;espace →
+                  </Link>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

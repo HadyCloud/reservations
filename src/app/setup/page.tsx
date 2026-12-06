@@ -1,0 +1,45 @@
+import { AuthShell } from "@/components/AuthShell";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Field, Notice } from "@/components/ui";
+import { setupAction } from "@/lib/auth-actions";
+import { db } from "@/lib/env";
+
+export const metadata = { title: "Installation" };
+
+export default async function SetupPage() {
+  const admin = await db().prepare("SELECT 1 AS x FROM users WHERE is_platform_admin = 1").first();
+  return (
+    <AuthShell title="Créer le compte administrateur">
+      {admin ? (
+        <Notice>
+          Le compte administrateur existe déjà.{" "}
+          <a className="underline" href="/login">
+            Se connecter
+          </a>
+        </Notice>
+      ) : (
+        <ActionForm action={setupAction} className="space-y-4">
+          <p className="text-sm text-stone-600">
+            À faire une seule fois après le premier déploiement. Le code d&apos;installation est la valeur du
+            secret <code className="rounded bg-stone-100 px-1">SETUP_TOKEN</code> dans Cloudflare.
+          </p>
+          <Field label="Code d'installation" name="token" type="password" required autoComplete="off" />
+          <Field label="Votre nom" name="name" autoComplete="name" />
+          <Field label="Votre email" name="email" type="email" autoComplete="username" required />
+          <Field
+            label="Mot de passe"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            hint="10 caractères minimum."
+          />
+          <SubmitButton className="w-full" pendingLabel="Création…">
+            Créer mon compte
+          </SubmitButton>
+        </ActionForm>
+      )}
+    </AuthShell>
+  );
+}

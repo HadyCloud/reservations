@@ -1,0 +1,148 @@
+import { fits } from "./capacity";
+import { canEmail, sendRestaurantEmail } from "./email";
+import { type CustomerEmailKind, customerEmail, restaurantNewRequestEmail } from "./emails";
+import { afterResponse, db } from "./env";
+import {
+  holdsForDay,
+  insertReservationIfRoom,
+  logEvent,
+  type ReservationWithCustomer,
+  type Restaurant,
+  rateLimit,
+  upsertCustomer,
+} from "./repo";
+import { isWithinBookingWindow, slotsForDate, windowsFor } from "./slots";
+import { toMinutes, zonedNow } from "./time";
+import { verifyTurnstile } from "./turnstile";
+import type { BookingRequest, Lang } from "./validation";
+
+export type AvailableSlot = { time: string; service: number; available: boolean };
+
+export async function availability(r: Restaurant, date: string, partySize: number) {
+  const now = zonedNow(new Date(), r.timezone);
+  const slots = slotsForDate(date, r.hours, r.settings);
+  const holds = slots.length ? await holdsForDay(db(), r.id, date) : [];
+  return {
+    date,
+    windows: windowsFor(date, r.hours),
+    slots: slots.map<AvailableSlot>((s) => ({
+      time: s.time,
+      service: s.service,
+      available:
+        isWithinBookingWindow(date, s.min, now, r.settings) &&
+        fits(holds, s.min, r.settings.durationMin, partySize, r.capacity),
+    })),
+  };
+}
+
+export type CreateError = "full" | "slot" | "rate" | "captcha" | "group";
+
+/** A booking request from the public form: checks, then an atomic insert as "pending", then emails. */
+export async function createWebBooking(
+  r: Restaurant,
+  req: BookingRequest,
+  ip: string,
+  dashboardUrl: string,
+): Promise<{ ok: true; id: number } | { ok: false; error: CreateError }> {
+  const database = db();
+  if (!(await rateLimit(database, `book:ip:${ip}`, 10, 60 * 60 * 1000))) return { ok: false, error: "rate" };
+  if (!(await verifyTurnstile(req.turnstileToken, ip))) return { ok: false, error: "captcha" };
+  if (req.partySize > r.settings.maxPartyOnline) return { ok: false, error: "group" };
+
+  const startMin = toMinutes(req.time);
+  const now = zonedNow(new Date(), r.timezone);
+  const bookable = slotsForDate(req.date, r.hours, r.settings).some((s) => s.min === startMin);
+  if (!bookable || !isWithinBookingWindow(req.date, startMin, now, r.settings))
+    return { ok: false, error: "slot" };
+
+  const pendingForPhone = await database
+    .prepare(
+      `SELECT COUNT(*) AS n FROM reservations r JOIN customers c ON c.id = r.customer_id
+       WHERE r.restaurant_id = ? AND c.phone = ? AND r.status = 'pending' AND r.date >= ?`,
+    )
+    .bind(r.id, req.phone, now.date)
+    .first<{ n: number }>();
+  if ((pendingForPhone?.n ?? 0) >= 3) return { ok: false, error: "rate" };
+
+  const customerId = await upsertCustomer(database, r.id, req);
+  const id = await insertReservationIfRoom(
+    database,
+    {
+      restaurantId: r.id,
+      customerId,
+      date: req.date,
+      startMin,
+      durationMin: r.settings.durationMin,
+      partySize: req.partySize,
+      note: req.note,
+      lang: req.lang,
+      status: "pending",
+      source: "web",
+    },
+    r.capacity,
+  );
+  if (id === null) return { ok: false, error: "full" };
+  await logEvent(database, id, null, "created", { source: "web" });
+
+  const info = {
+    restaurantName: r.name,
+    firstName: req.firstName,
+    lastName: req.lastName,
+    phone: req.phone,
+    email: req.email,
+    date: req.date,
+    startMin,
+    partySize: req.partySize,
+    note: req.note,
+    lang: req.lang,
+  };
+  afterResponse(
+    Promise.all([
+      sendRestaurantEmail(
+        r,
+        { email: req.email, name: `${req.firstName} ${req.lastName}` },
+        customerEmail("received", info),
+      ),
+      sendRestaurantEmail(
+        r,
+        { email: r.reservation_email, name: r.name },
+        restaurantNewRequestEmail(info, `${dashboardUrl}/reservations/${id}`),
+      ),
+    ]),
+  );
+  return { ok: true, id };
+}
+
+/** Emails the customer about a change made by the restaurant (if both sides have email). */
+export async function notifyCustomer(
+  r: Restaurant,
+  res: ReservationWithCustomer,
+  kind: CustomerEmailKind,
+  userId: number,
+  reason?: string | null,
+): Promise<"sent" | "no-email" | "not-configured" | "failed"> {
+  if (!res.email) return "no-email";
+  if (!canEmail(r)) return "not-configured";
+  const result = await sendRestaurantEmail(
+    r,
+    { email: res.email, name: `${res.first_name} ${res.last_name}` },
+    customerEmail(
+      kind,
+      {
+        restaurantName: r.name,
+        firstName: res.first_name,
+        date: res.date,
+        startMin: res.start_min,
+        partySize: res.party_size,
+        note: res.note,
+        lang: (res.lang as Lang) ?? "fr",
+      },
+      reason,
+    ),
+  );
+  await logEvent(db(), res.id, userId, result.ok ? "email_sent" : "email_failed", {
+    kind,
+    ...(result.ok ? {} : { error: result.error }),
+  });
+  return result.ok ? "sent" : "failed";
+}

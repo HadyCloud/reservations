@@ -1,0 +1,97 @@
+import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { firstBookableDate, isBookableTime, isWithinBookingWindow, slotsForDate } from "@/lib/slots";
+import { MAISON_HOURS } from "./d1-shim";
+
+const times = (date: string) => slotsForDate(date, MAISON_HOURS, DEFAULT_SETTINGS).map((s) => s.time);
+
+// 2026-12-07 is a Monday, 2026-12-08 a Tuesday, 2026-12-13 a Sunday.
+describe("slotsForDate (Maison L, 30 min steps, last booking 1h before closing)", () => {
+  it("Monday: evening only, last booking 21:30 (closes 22:30)", () => {
+    expect(times("2026-12-07")).toEqual(["19:00", "19:30", "20:00", "20:30", "21:00", "21:30"]);
+  });
+
+  it("Tuesday: lunch until 14:00, dinner until 22:00", () => {
+    expect(times("2026-12-08")).toEqual([
+      "12:00",
+      "12:30",
+      "13:00",
+      "13:30",
+      "14:00",
+      "19:00",
+      "19:30",
+      "20:00",
+      "20:30",
+      "21:00",
+      "21:30",
+      "22:00",
+    ]);
+  });
+
+  it("Sunday: dinner until 21:00 (closes 22:00)", () => {
+    const t = times("2026-12-13");
+    expect(t.at(4)).toBe("14:00");
+    expect(t.at(-1)).toBe("21:00");
+  });
+
+  it("tags each slot with its service", () => {
+    const slots = slotsForDate("2026-12-08", MAISON_HOURS, DEFAULT_SETTINGS);
+    expect(slots.find((s) => s.time === "12:00")?.service).toBe(0);
+    expect(slots.find((s) => s.time === "19:00")?.service).toBe(1);
+  });
+
+  it("closed days have no slots", () => {
+    expect(slotsForDate("2026-12-08", { ...MAISON_HOURS, 2: [] }, DEFAULT_SETTINGS)).toEqual([]);
+  });
+
+  it("never offers times after midnight", () => {
+    const late = { ...MAISON_HOURS, 2: [{ open: "22:00", close: "02:00" }] };
+    expect(
+      slotsForDate("2026-12-08", late, DEFAULT_SETTINGS)
+        .map((s) => s.time)
+        .at(-1),
+    ).toBe("23:30");
+  });
+
+  it("isBookableTime rejects off-grid and closed times", () => {
+    expect(isBookableTime("2026-12-08", 20 * 60, MAISON_HOURS, DEFAULT_SETTINGS)).toBe(true);
+    expect(isBookableTime("2026-12-08", 20 * 60 + 10, MAISON_HOURS, DEFAULT_SETTINGS)).toBe(false);
+    expect(isBookableTime("2026-12-07", 12 * 60, MAISON_HOURS, DEFAULT_SETTINGS)).toBe(false); // Monday lunch
+    expect(isBookableTime("2026-12-08", 22 * 60 + 30, MAISON_HOURS, DEFAULT_SETTINGS)).toBe(false);
+  });
+});
+
+describe("isWithinBookingWindow (2h lead, 60 days ahead)", () => {
+  const now = { date: "2026-12-08", minutes: 18 * 60 }; // Tuesday 18:00
+  it("needs 2 hours of notice", () => {
+    expect(isWithinBookingWindow("2026-12-08", 19 * 60 + 30, now, DEFAULT_SETTINGS)).toBe(false);
+    expect(isWithinBookingWindow("2026-12-08", 20 * 60, now, DEFAULT_SETTINGS)).toBe(true);
+  });
+  it("accepts tomorrow lunch, refuses the past and beyond 60 days", () => {
+    expect(isWithinBookingWindow("2026-12-09", 12 * 60, now, DEFAULT_SETTINGS)).toBe(true);
+    expect(isWithinBookingWindow("2026-12-07", 21 * 60, now, DEFAULT_SETTINGS)).toBe(false);
+    expect(isWithinBookingWindow("2027-02-06", 12 * 60, now, DEFAULT_SETTINGS)).toBe(true);
+    expect(isWithinBookingWindow("2027-02-07", 12 * 60, now, DEFAULT_SETTINGS)).toBe(false);
+  });
+});
+
+describe("firstBookableDate", () => {
+  it("is today while a time is still bookable", () => {
+    // Tuesday 8 December, 10:00: 12:00 is still 2 hours ahead.
+    expect(firstBookableDate(MAISON_HOURS, DEFAULT_SETTINGS, { date: "2026-12-08", minutes: 600 })).toBe(
+      "2026-12-08",
+    );
+  });
+  it("moves to the next open day late in the evening", () => {
+    // Tuesday 21:00: last booking 22:00 is less than 2 hours ahead → Wednesday.
+    expect(firstBookableDate(MAISON_HOURS, DEFAULT_SETTINGS, { date: "2026-12-08", minutes: 21 * 60 })).toBe(
+      "2026-12-09",
+    );
+  });
+  it("skips closed days", () => {
+    const closedMonday = { ...MAISON_HOURS, 1: [] };
+    // Sunday 22:00 → Monday closed → Tuesday.
+    expect(firstBookableDate(closedMonday, DEFAULT_SETTINGS, { date: "2026-12-06", minutes: 22 * 60 })).toBe(
+      "2026-12-08",
+    );
+  });
+});

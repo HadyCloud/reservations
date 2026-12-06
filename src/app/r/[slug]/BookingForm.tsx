@@ -1,0 +1,487 @@
+"use client";
+
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { strings } from "@/lib/i18n";
+import { formatTime } from "@/lib/time";
+import type { Lang } from "@/lib/validation";
+
+type Slot = { time: string; service: number; available: boolean };
+type Availability = { date: string; windows: { open: string; close: string }[]; slots: Slot[] };
+type Field = "firstName" | "lastName" | "phone" | "email" | "date" | "time" | "partySize" | "note";
+
+type Props = {
+  slug: string;
+  lang: Lang;
+  embed: boolean;
+  restaurant: {
+    name: string;
+    phone: string | null;
+    email: string;
+    maxPartyOnline: number;
+    lastSlotBeforeCloseMin: number;
+  };
+  today: string;
+  /** First day that still has bookable times (today, or the next open day late in the evening). */
+  initialDate: string;
+  maxDate: string;
+  siteKey: string | null;
+};
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+      reset: (id?: string) => void;
+      remove: (id?: string) => void;
+    };
+  }
+}
+
+const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+/** Tells the embedding page (embed.js) how tall the form is, so the iframe never scrolls. */
+/**
+ * Tells the host page how tall the form is, so the iframe fits it exactly. Measures the form's own
+ * box: the document's scrollHeight never drops below the iframe's height, so the iframe could only grow.
+ */
+function useParentHeight(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled || window.parent === window) return;
+    const root = document.querySelector<HTMLElement>("[data-resa-root]") ?? document.body;
+    let last = 0;
+    const post = () => {
+      const height = Math.ceil(root.getBoundingClientRect().height);
+      if (height === last) return;
+      last = height;
+      window.parent.postMessage({ type: "resa:height", height }, "*");
+    };
+    const ro = new ResizeObserver(post);
+    ro.observe(root);
+    post();
+    return () => ro.disconnect();
+  }, [enabled]);
+}
+
+function serviceLabel(i: number, windows: Availability["windows"], s: ReturnType<typeof strings>): string {
+  if (windows.length === 2) return i === 0 ? s.lunch : s.dinner;
+  if (windows.length === 1) return Number(windows[0]?.open.slice(0, 2)) < 17 ? s.lunch : s.dinner;
+  return s.service(i);
+}
+
+export function BookingForm({ slug, lang, embed, restaurant, today, initialDate, maxDate, siteKey }: Props) {
+  const s = strings(lang);
+  const id = useId();
+  const [date, setDate] = useState(initialDate);
+  const [party, setParty] = useState("2");
+  const [time, setTime] = useState("");
+  const [avail, setAvail] = useState<Availability | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [formError, setFormError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [token, setToken] = useState("");
+  const captchaRef = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
+  useParentHeight(embed);
+  // Date and party size are controlled: a choice made before hydration would be silently reset by React,
+  // so they stay disabled until the form is live (a fraction of a second, longer on slow phones).
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  const isGroup = party === "more";
+  const partySize = Number(party);
+
+  const load = useCallback(async () => {
+    if (!date || isGroup) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/r/${slug}/availability?date=${date}&party=${partySize}`, {
+        cache: "no-store",
+      });
+      const data = (await res.json()) as Availability;
+      setAvail(res.ok ? data : null);
+      setTime((t) => (data.slots?.some((x) => x.time === t && x.available) ? t : ""));
+    } catch {
+      setAvail(null);
+      setFormError(s.errors.network);
+    } finally {
+      setLoading(false);
+    }
+  }, [date, isGroup, partySize, slug, s.errors.network]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Turnstile (anti-bot), rendered explicitly once the script is there.
+  useEffect(() => {
+    if (!siteKey || sentTo) return;
+    const render = () => {
+      if (!captchaRef.current || !window.turnstile || widgetId.current) return;
+      widgetId.current = window.turnstile.render(captchaRef.current, {
+        sitekey: siteKey,
+        language: lang,
+        appearance: "interaction-only",
+        callback: (t: string) => setToken(t),
+        "expired-callback": () => setToken(""),
+        "error-callback": () => setToken(""),
+      });
+    };
+    if (window.turnstile) render();
+    else {
+      let script = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SRC}"]`);
+      if (!script) {
+        script = document.createElement("script");
+        script.src = TURNSTILE_SRC;
+        script.async = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", render);
+    }
+    return () => {
+      if (widgetId.current) window.turnstile?.remove(widgetId.current);
+      widgetId.current = null;
+    };
+  }, [siteKey, lang, sentTo]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const value = (k: string) => String(form.get(k) ?? "").trim();
+    const next: Partial<Record<Field, string>> = {};
+    for (const k of ["firstName", "lastName", "phone", "email"] as const)
+      if (!value(k)) next[k] = s.errors.required;
+    if (value("email") && !/^\S+@\S+\.\S+$/.test(value("email"))) next.email = s.errors.email;
+    if (!time) next.time = s.errors.required;
+    setErrors(next);
+    setFormError("");
+    if (Object.keys(next).length) {
+      setFormError(s.errors.invalid);
+      return;
+    }
+    setSending(true);
+    try {
+      const res = await fetch(`/api/r/${slug}/reservations`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          firstName: value("firstName"),
+          lastName: value("lastName"),
+          phone: value("phone"),
+          email: value("email"),
+          note: value("note"),
+          company: value("company"),
+          date,
+          time,
+          partySize,
+          lang,
+          turnstileToken: token,
+        }),
+      });
+      if (res.ok) {
+        setSentTo(value("email"));
+        window.parent?.postMessage({ type: "resa:sent" }, "*");
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as { error?: string; fields?: string[] };
+      if (data.error === "invalid") {
+        const fieldErrors: Partial<Record<Field, string>> = {};
+        for (const f of data.fields ?? []) {
+          fieldErrors[f as Field] =
+            f === "phone" ? s.errors.phone : f === "email" ? s.errors.email : s.errors.required;
+        }
+        setErrors(fieldErrors);
+        setFormError(s.errors.invalid);
+      } else if (data.error === "full" || data.error === "slot") {
+        setFormError(data.error === "full" ? s.errors.full : s.errors.slot);
+        void load();
+      } else if (data.error === "captcha") {
+        setFormError(s.errors.captcha);
+      } else if (data.error === "rate") {
+        setFormError(s.errors.rate);
+      } else {
+        setFormError(s.errors.server);
+      }
+      if (widgetId.current) window.turnstile?.reset(widgetId.current);
+      setToken("");
+    } catch {
+      setFormError(s.errors.network);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (sentTo !== null) {
+    return (
+      <div className="py-6 text-center" role="status">
+        <div
+          className="mx-auto mb-4 grid size-12 place-items-center rounded-full text-2xl"
+          style={{ background: "var(--resa-soft)", color: "var(--resa-accent)" }}
+          aria-hidden="true"
+        >
+          ✓
+        </div>
+        <h2 className="text-xl font-bold">{s.successTitle}</h2>
+        <p className="mx-auto mt-2 max-w-sm" style={{ color: "var(--resa-muted)" }}>
+          {sentTo ? s.successText(sentTo) : s.successNoEmail}
+        </p>
+        <button
+          type="button"
+          className="mt-6 underline underline-offset-4"
+          onClick={() => {
+            setSentTo(null);
+            setTime("");
+            void load();
+          }}
+        >
+          {s.another}
+        </button>
+      </div>
+    );
+  }
+
+  const windows = avail?.windows ?? [];
+  const services = windows.map((_, i) => ({
+    label: serviceLabel(i, windows, s),
+    slots: (avail?.slots ?? []).filter((x) => x.service === i),
+  }));
+  const hoursLine = windows.length
+    ? s.hoursLine(
+        windows.map(
+          (w, i) =>
+            `${serviceLabel(i, windows, s)} : ${formatTime(w.open, lang)}–${formatTime(w.close, lang)}`,
+        ),
+        restaurant.lastSlotBeforeCloseMin,
+      )
+    : "";
+  const noneLeft = avail && avail.slots.length > 0 && !avail.slots.some((x) => x.available);
+  const contact = restaurant.phone ?? restaurant.email;
+  const err = (f: Field) =>
+    errors[f] ? (
+      <p id={`${id}-${f}-err`} className="resa-error">
+        {errors[f]}
+      </p>
+    ) : null;
+  const aria = (f: Field) => ({
+    "aria-invalid": errors[f] ? true : undefined,
+    "aria-describedby": errors[f] ? `${id}-${f}-err` : undefined,
+  });
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-5">
+      {!embed && <h1 className="text-2xl font-bold">{s.title}</h1>}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="resa-label" htmlFor={`${id}-date`}>
+            {s.date}
+          </label>
+          <input
+            id={`${id}-date`}
+            className="resa-input"
+            type="date"
+            required
+            min={today}
+            max={maxDate}
+            value={date}
+            disabled={!ready}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="resa-label" htmlFor={`${id}-party`}>
+            {s.party}
+          </label>
+          <select
+            id={`${id}-party`}
+            className="resa-input"
+            value={party}
+            disabled={!ready}
+            onChange={(e) => setParty(e.target.value)}
+          >
+            {Array.from({ length: restaurant.maxPartyOnline }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n} {n > 1 ? s.people : s.person}
+              </option>
+            ))}
+            <option value="more">{s.moreThan(restaurant.maxPartyOnline)}</option>
+          </select>
+        </div>
+      </div>
+
+      {isGroup ? (
+        <p className="rounded-lg p-4 text-[0.95rem]" style={{ background: "var(--resa-soft)" }}>
+          {s.group(restaurant.maxPartyOnline)}{" "}
+          <a
+            className="font-semibold underline underline-offset-4"
+            dir="ltr"
+            href={restaurant.phone ? `tel:${restaurant.phone}` : `mailto:${restaurant.email}`}
+          >
+            {contact}
+          </a>
+        </p>
+      ) : (
+        <>
+          <fieldset aria-describedby={`${id}-hours`}>
+            <legend className="resa-label">{s.time}</legend>
+            {!date ? (
+              <p style={{ color: "var(--resa-muted)" }}>{s.pickDate}</p>
+            ) : loading && !avail ? (
+              <p style={{ color: "var(--resa-muted)" }}>{s.loading}</p>
+            ) : avail && windows.length === 0 ? (
+              <p>{s.closedDay}</p>
+            ) : (
+              <div className={`space-y-3 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+                {services.map((svc) =>
+                  svc.slots.length ? (
+                    <div key={svc.label}>
+                      <p
+                        className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
+                        style={{ color: "var(--resa-muted)" }}
+                      >
+                        {svc.label}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {svc.slots.map((slot) => (
+                          <label
+                            key={slot.time}
+                            className="resa-slot"
+                            title={slot.available ? undefined : s.full}
+                          >
+                            <input
+                              type="radio"
+                              name="time"
+                              value={slot.time}
+                              className="sr-only"
+                              disabled={!slot.available}
+                              checked={time === slot.time}
+                              onChange={() => setTime(slot.time)}
+                            />
+                            <span dir="ltr">{formatTime(slot.time, lang)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null,
+                )}
+                {noneLeft && <p>{s.noSlot}</p>}
+              </div>
+            )}
+            {hoursLine && (
+              <p id={`${id}-hours`} className="mt-2 text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+                {hoursLine}
+              </p>
+            )}
+            {err("time")}
+          </fieldset>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="resa-label" htmlFor={`${id}-firstName`}>
+                {s.firstName}
+              </label>
+              <input
+                id={`${id}-firstName`}
+                name="firstName"
+                className="resa-input"
+                autoComplete="given-name"
+                required
+                maxLength={60}
+                {...aria("firstName")}
+              />
+              {err("firstName")}
+            </div>
+            <div>
+              <label className="resa-label" htmlFor={`${id}-lastName`}>
+                {s.lastName}
+              </label>
+              <input
+                id={`${id}-lastName`}
+                name="lastName"
+                className="resa-input"
+                autoComplete="family-name"
+                required
+                maxLength={60}
+                {...aria("lastName")}
+              />
+              {err("lastName")}
+            </div>
+            <div>
+              <label className="resa-label" htmlFor={`${id}-phone`}>
+                {s.phone}
+              </label>
+              <input
+                id={`${id}-phone`}
+                name="phone"
+                className="resa-input"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                dir="ltr"
+                required
+                maxLength={30}
+                {...aria("phone")}
+              />
+              {err("phone")}
+            </div>
+            <div>
+              <label className="resa-label" htmlFor={`${id}-email`}>
+                {s.email}
+              </label>
+              <input
+                id={`${id}-email`}
+                name="email"
+                className="resa-input"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                dir="ltr"
+                required
+                maxLength={120}
+                {...aria("email")}
+              />
+              {err("email")}
+            </div>
+          </div>
+
+          <div>
+            <label className="resa-label" htmlFor={`${id}-note`}>
+              {s.note}
+            </label>
+            <textarea
+              id={`${id}-note`}
+              name="note"
+              className="resa-input min-h-24"
+              maxLength={500}
+              placeholder={s.notePlaceholder}
+            />
+          </div>
+
+          {/* Honeypot: hidden from people and screen readers, bots tend to fill it. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label>
+              Company
+              <input name="company" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
+
+          {siteKey && <div ref={captchaRef} />}
+
+          {formError && (
+            <p role="alert" className="resa-error text-[0.9rem]">
+              {formError}
+            </p>
+          )}
+
+          <button type="submit" className="resa-btn" disabled={sending}>
+            {sending ? s.sending : s.submit}
+          </button>
+          <p className="text-[0.75rem] leading-relaxed" style={{ color: "var(--resa-muted)" }}>
+            {s.privacy(restaurant.name)}
+          </p>
+        </>
+      )}
+    </form>
+  );
+}
