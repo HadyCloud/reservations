@@ -21,8 +21,8 @@
     {
       "binding": "DB",
       "database_name": "reservations",
-      // Replace with the id printed by: npx wrangler d1 create reservations --jurisdiction eu
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created with: npx wrangler d1 create reservations --jurisdiction eu (EU jurisdiction)
+      "database_id": "2c3a1ce6-7085-4d87-9d5c-e5ba3b36225e",
       "migrations_dir": "migrations"
     }
   ],
