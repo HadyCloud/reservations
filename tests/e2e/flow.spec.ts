@@ -110,7 +110,7 @@ test("admin → restaurant → booking from the website → restaurateur", async
 
   await test.step("a customer books from the restaurant's website", async () => {
     await form.locator('input[type="date"]').fill(TUESDAY);
-    await form.getByText("20h", { exact: true }).click();
+    await form.getByLabel("Heure").selectOption("20:00");
     await form.locator('input[name="firstName"]').fill("Camille");
     await form.locator('input[name="lastName"]').fill("Martin");
     await form.locator('input[name="phone"]').fill("06 11 22 33 44");
@@ -168,7 +168,7 @@ test("admin → restaurant → booking from the website → restaurateur", async
   await test.step("a second request is declined with a message", async () => {
     await form.getByText("Faire une autre réservation").click();
     await form.locator('input[type="date"]').fill(WEDNESDAY);
-    await form.getByText("13h", { exact: true }).click();
+    await form.getByLabel("Heure").selectOption("13:00");
     await form.locator('input[name="firstName"]').fill("Léa");
     await form.locator('input[name="lastName"]').fill("Durand");
     await form.locator('input[name="phone"]').fill("+33 7 55 44 33 22");

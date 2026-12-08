@@ -14,6 +14,7 @@ export const t = {
     people: "personnes",
     moreThan: (n: number) => `Plus de ${n}`,
     time: "Heure",
+    chooseTime: "Choisir une heure",
     note: "Note (facultatif)",
     notePlaceholder: "Demandes spéciales, anniversaire, allergies…",
     lunch: "Midi",
@@ -22,7 +23,6 @@ export const t = {
     hoursLine: (parts: string[], lastSlot: number) =>
       `${parts.join(" · ")}. Dernière réservation ${lastSlot >= 60 ? `${lastSlot / 60}h` : `${lastSlot} min`} avant la fermeture.`,
     closedDay: "Le restaurant est fermé ce jour-là. Choisissez une autre date.",
-    full: "Complet",
     noSlot: "Plus de créneau disponible ce jour-là pour ce nombre de personnes.",
     pickDate: "Choisissez une date pour voir les horaires disponibles.",
     loading: "Chargement des horaires…",
@@ -34,8 +34,8 @@ export const t = {
       `Vous recevrez un email à ${email} dès que le restaurant l'aura confirmée.`,
     successNoEmail: "Le restaurant va confirmer votre demande au plus vite.",
     another: "Faire une autre réservation",
-    privacy: (name: string) =>
-      `Vos coordonnées servent uniquement à gérer votre réservation chez ${name}. Elles ne sont ni revendues ni utilisées à d'autres fins.`,
+    privacy:
+      "Vos coordonnées servent uniquement à gérer votre réservation. Elles ne sont ni revendues ni utilisées à d'autres fins.",
     errors: {
       invalid: "Vérifiez les champs en rouge.",
       phone: "Numéro de téléphone invalide.",
@@ -90,6 +90,7 @@ export const t = {
     people: "guests",
     moreThan: (n: number) => `More than ${n}`,
     time: "Time",
+    chooseTime: "Choose a time",
     note: "Note (optional)",
     notePlaceholder: "Special requests, birthdays, allergies…",
     lunch: "Lunch",
@@ -98,7 +99,6 @@ export const t = {
     hoursLine: (parts: string[], lastSlot: number) =>
       `${parts.join(" · ")}. Last booking ${lastSlot >= 60 ? `${lastSlot / 60}h` : `${lastSlot} min`} before closing.`,
     closedDay: "The restaurant is closed that day. Please pick another date.",
-    full: "Full",
     noSlot: "No time left that day for this number of guests.",
     pickDate: "Pick a date to see available times.",
     loading: "Loading times…",
@@ -110,8 +110,8 @@ export const t = {
       `You will receive an email at ${email} as soon as the restaurant confirms it.`,
     successNoEmail: "The restaurant will confirm your request shortly.",
     another: "Make another booking",
-    privacy: (name: string) =>
-      `Your details are only used to manage your booking at ${name}. They are never sold or used for anything else.`,
+    privacy:
+      "Your details are only used to manage your booking. They are never sold or used for anything else.",
     errors: {
       invalid: "Please check the fields in red.",
       phone: "Invalid phone number.",
@@ -164,6 +164,7 @@ export const t = {
     people: "أشخاص",
     moreThan: (n: number) => `أكثر من ${n}`,
     time: "الوقت",
+    chooseTime: "اختر الوقت",
     note: "ملاحظة (اختياري)",
     notePlaceholder: "طلبات خاصة، أعياد ميلاد، حساسية…",
     lunch: "الغداء",
@@ -172,7 +173,6 @@ export const t = {
     hoursLine: (parts: string[], lastSlot: number) =>
       `${parts.join(" · ")}. آخر حجز قبل الإغلاق بـ ${lastSlot >= 60 ? `${lastSlot / 60} ساعة` : `${lastSlot} دقيقة`}.`,
     closedDay: "المطعم مغلق في هذا اليوم. يرجى اختيار تاريخ آخر.",
-    full: "مكتمل",
     noSlot: "لا يوجد وقت متاح في هذا اليوم لهذا العدد من الأشخاص.",
     pickDate: "اختر تاريخًا لرؤية الأوقات المتاحة.",
     loading: "جارٍ تحميل الأوقات…",
@@ -183,7 +183,7 @@ export const t = {
     successText: (email: string) => `ستصلك رسالة على ${email} فور تأكيد المطعم للحجز.`,
     successNoEmail: "سيؤكد المطعم طلبك في أقرب وقت.",
     another: "حجز آخر",
-    privacy: (name: string) => `تُستخدم بياناتك فقط لإدارة حجزك في ${name}، ولا تُباع ولا تُستخدم لأي غرض آخر.`,
+    privacy: "تُستخدم بياناتك فقط لإدارة حجزك، ولا تُباع ولا تُستخدم لأي غرض آخر.",
     errors: {
       invalid: "يرجى التحقق من الحقول باللون الأحمر.",
       phone: "رقم الهاتف غير صالح.",

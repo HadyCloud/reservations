@@ -242,10 +242,12 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
   }
 
   const windows = avail?.windows ?? [];
+  // Only the times that can still be booked, grouped by service (lunch, dinner…).
   const services = windows.map((_, i) => ({
     label: serviceLabel(i, windows, s),
-    slots: (avail?.slots ?? []).filter((x) => x.service === i),
+    slots: (avail?.slots ?? []).filter((x) => x.service === i && x.available),
   }));
+  const hasSlots = services.some((svc) => svc.slots.length > 0);
   const hoursLine = windows.length
     ? s.hoursLine(
         windows.map(
@@ -255,7 +257,20 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         restaurant.lastSlotBeforeCloseMin,
       )
     : "";
-  const noneLeft = avail && avail.slots.length > 0 && !avail.slots.some((x) => x.available);
+  // One short line under the date / guests / time row explains why no time can be picked.
+  const timeStatus = !date
+    ? s.pickDate
+    : loading && !avail
+      ? s.loading
+      : avail && windows.length === 0
+        ? s.closedDay
+        : avail && !hasSlots
+          ? s.noSlot
+          : null;
+  const timeDescribedBy =
+    [timeStatus && `${id}-time-status`, hoursLine && `${id}-hours`, errors.time && `${id}-time-err`]
+      .filter(Boolean)
+      .join(" ") || undefined;
   const contact = restaurant.phone ?? restaurant.email;
   const err = (f: Field) =>
     errors[f] ? (
@@ -272,7 +287,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     <form onSubmit={submit} noValidate className="space-y-5">
       {!embed && <h1 className="text-2xl font-bold">{s.title}</h1>}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={`grid gap-4 ${isGroup ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
         <div>
           <label className="resa-label" htmlFor={`${id}-date`}>
             {s.date}
@@ -308,6 +323,39 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
             <option value="more">{s.moreThan(restaurant.maxPartyOnline)}</option>
           </select>
         </div>
+        {!isGroup && (
+          <div>
+            <label className="resa-label" htmlFor={`${id}-time`}>
+              {s.time}
+            </label>
+            <select
+              id={`${id}-time`}
+              name="time"
+              className={`resa-input ${loading ? "opacity-60" : ""}`}
+              value={time}
+              disabled={!ready || !hasSlots}
+              aria-busy={loading}
+              aria-invalid={errors.time ? true : undefined}
+              aria-describedby={timeDescribedBy}
+              onChange={(e) => setTime(e.target.value)}
+            >
+              <option value="" disabled>
+                {s.chooseTime}
+              </option>
+              {services.map((svc) =>
+                svc.slots.length ? (
+                  <optgroup key={svc.label} label={svc.label}>
+                    {svc.slots.map((slot) => (
+                      <option key={slot.time} value={slot.time}>
+                        {formatTime(slot.time, lang)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null,
+              )}
+            </select>
+          </div>
+        )}
       </div>
 
       {isGroup ? (
@@ -323,58 +371,21 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         </p>
       ) : (
         <>
-          <fieldset aria-describedby={`${id}-hours`}>
-            <legend className="resa-label">{s.time}</legend>
-            {!date ? (
-              <p style={{ color: "var(--resa-muted)" }}>{s.pickDate}</p>
-            ) : loading && !avail ? (
-              <p style={{ color: "var(--resa-muted)" }}>{s.loading}</p>
-            ) : avail && windows.length === 0 ? (
-              <p>{s.closedDay}</p>
-            ) : (
-              <div className={`space-y-3 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-                {services.map((svc) =>
-                  svc.slots.length ? (
-                    <div key={svc.label}>
-                      <p
-                        className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
-                        style={{ color: "var(--resa-muted)" }}
-                      >
-                        {svc.label}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {svc.slots.map((slot) => (
-                          <label
-                            key={slot.time}
-                            className="resa-slot"
-                            title={slot.available ? undefined : s.full}
-                          >
-                            <input
-                              type="radio"
-                              name="time"
-                              value={slot.time}
-                              className="sr-only"
-                              disabled={!slot.available}
-                              checked={time === slot.time}
-                              onChange={() => setTime(slot.time)}
-                            />
-                            <span dir="ltr">{formatTime(slot.time, lang)}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null,
-                )}
-                {noneLeft && <p>{s.noSlot}</p>}
-              </div>
-            )}
-            {hoursLine && (
-              <p id={`${id}-hours`} className="mt-2 text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
-                {hoursLine}
-              </p>
-            )}
-            {err("time")}
-          </fieldset>
+          {(timeStatus || hoursLine || errors.time) && (
+            <div className="-mt-2 space-y-1">
+              {timeStatus && (
+                <p id={`${id}-time-status`} className="text-[0.9rem]">
+                  {timeStatus}
+                </p>
+              )}
+              {hoursLine && (
+                <p id={`${id}-hours`} className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+                  {hoursLine}
+                </p>
+              )}
+              {err("time")}
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -478,7 +489,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
             {sending ? s.sending : s.submit}
           </button>
           <p className="text-[0.75rem] leading-relaxed" style={{ color: "var(--resa-muted)" }}>
-            {s.privacy(restaurant.name)}
+            {s.privacy}
           </p>
         </>
       )}
