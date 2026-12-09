@@ -19,6 +19,8 @@ type Props = {
     email: string;
     maxPartyOnline: number;
     lastSlotBeforeCloseMin: number;
+    /** The restaurant sends the day-after thank-you email (privacy note says so). */
+    thankYou: boolean;
   };
   today: string;
   /** First day that still has bookable times (today, or the next open day late in the evening). */
@@ -503,7 +505,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
             {sending ? s.sending : s.submit}
           </button>
           <p className="text-[0.75rem] leading-relaxed" style={{ color: "var(--resa-muted)" }}>
-            {s.privacy}
+            {restaurant.thankYou ? s.privacyThanks : s.privacy}
           </p>
         </>
       )}

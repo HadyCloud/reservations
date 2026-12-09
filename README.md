@@ -44,6 +44,12 @@ Emails through each restaurant's Brevo account. No other service.
   addresses listed in its admin sheet. Every other page refuses to be framed.
 - **Anti-spam**: honeypot field, rate limits (per IP, max 3 upcoming online bookings per phone), optional Cloudflare
   Turnstile.
+- **After the visit** (admin → restaurant sheet → *Après la visite*): every day at 10:00 UTC (11:00 in Paris in
+  winter), each customer of yesterday's confirmed bookings who left an email gets a thank-you email from the
+  restaurant with its Google review link. Nothing is offered in return (Google forbids incentivised reviews). The
+  email carries a signed unsubscribe link, confirmed with a button so that mail scanners cannot trigger it. The
+  restaurateur only sees "Client remercié par email" in the booking's history, and the booking form's privacy note
+  mentions the email when it is on. It needs the `PUBLIC_URL` secret (links in the email).
 - **GDPR**: customers with no booking for 3 years are anonymised by a monthly cron (1st of the month, 03:00 UTC).
 
 ## Local development

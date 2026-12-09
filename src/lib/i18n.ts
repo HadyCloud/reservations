@@ -40,6 +40,8 @@ export const t = {
     another: "Faire une autre réservation",
     privacy:
       "Vos coordonnées servent uniquement à gérer votre réservation. Elles ne sont ni revendues ni utilisées à d'autres fins.",
+    privacyThanks:
+      "Vos coordonnées servent à gérer votre réservation et à vous remercier après votre visite (désinscription à tout moment). Elles ne sont ni revendues ni transmises à des tiers.",
     errors: {
       invalid: "Vérifiez les champs en rouge.",
       phone: "Numéro de téléphone invalide.",
@@ -72,6 +74,20 @@ export const t = {
       guests: "Personnes",
       yourNote: "Votre note",
       contact: "Une question ? Répondez simplement à cet email.",
+      thanksSubject: (r: string) => `Merci pour votre visite chez ${r}`,
+      thanksIntro: "Merci pour votre visite : ce fut un plaisir de vous accueillir.",
+      thanksReview:
+        "Si vous avez un instant, votre avis sur Google nous aide énormément à nous faire connaître.",
+      thanksCta: "Laisser un avis Google",
+      thanksBye: "À très bientôt !",
+      unsubscribe: "Ne plus recevoir ces emails",
+    },
+    unsubscribePage: {
+      title: "Ne plus recevoir nos emails de remerciement ?",
+      text: "Vous continuerez à recevoir les confirmations de vos réservations.",
+      confirm: "Me désinscrire",
+      done: "C'est noté : vous ne recevrez plus ces emails.",
+      invalid: "Ce lien n'est pas valide.",
     },
     sms: {
       confirmed: (p: string, r: string, d: string, h: string, n: number) =>
@@ -119,6 +135,8 @@ export const t = {
     another: "Make another booking",
     privacy:
       "Your details are only used to manage your booking. They are never sold or used for anything else.",
+    privacyThanks:
+      "Your details are used to manage your booking and to thank you after your visit (unsubscribe at any time). They are never sold or shared with third parties.",
     errors: {
       invalid: "Please check the fields in red.",
       phone: "Invalid phone number.",
@@ -149,6 +167,19 @@ export const t = {
       guests: "Guests",
       yourNote: "Your note",
       contact: "Any question? Just reply to this email.",
+      thanksSubject: (r: string) => `Thank you for visiting ${r}`,
+      thanksIntro: "Thank you for your visit, it was a pleasure to welcome you.",
+      thanksReview: "If you have a moment, a review on Google helps us a lot.",
+      thanksCta: "Leave a Google review",
+      thanksBye: "See you soon!",
+      unsubscribe: "Unsubscribe from these emails",
+    },
+    unsubscribePage: {
+      title: "Stop receiving our thank-you emails?",
+      text: "You will still receive the confirmations of your bookings.",
+      confirm: "Unsubscribe",
+      done: "Done: you will no longer receive these emails.",
+      invalid: "This link is not valid.",
     },
     sms: {
       confirmed: (p: string, r: string, d: string, h: string, n: number) =>
@@ -194,6 +225,8 @@ export const t = {
     confirmedNoEmail: "تم حجز طاولتك. نراكم قريبًا!",
     another: "حجز آخر",
     privacy: "تُستخدم بياناتك فقط لإدارة حجزك، ولا تُباع ولا تُستخدم لأي غرض آخر.",
+    privacyThanks:
+      "تُستخدم بياناتك لإدارة حجزك ولشكرك بعد زيارتك (يمكنك إلغاء الاشتراك في أي وقت)، ولا تُباع ولا تُشارك مع أي طرف آخر.",
     errors: {
       invalid: "يرجى التحقق من الحقول باللون الأحمر.",
       phone: "رقم الهاتف غير صالح.",
@@ -224,6 +257,19 @@ export const t = {
       guests: "الأشخاص",
       yourNote: "ملاحظتك",
       contact: "لديك سؤال؟ ما عليك سوى الرد على هذه الرسالة.",
+      thanksSubject: (r: string) => `شكرًا لزيارتكم ${r}`,
+      thanksIntro: "شكرًا لزيارتكم، كان من دواعي سرورنا استقبالكم.",
+      thanksReview: "إذا كان لديكم دقيقة، فإن تقييمكم على Google يساعدنا كثيرًا.",
+      thanksCta: "اترك تقييمًا على Google",
+      thanksBye: "نراكم قريبًا!",
+      unsubscribe: "إلغاء الاشتراك في هذه الرسائل",
+    },
+    unsubscribePage: {
+      title: "هل تريد إيقاف رسائل الشكر؟",
+      text: "ستستمر في تلقي تأكيدات حجوزاتك.",
+      confirm: "إلغاء الاشتراك",
+      done: "تم: لن تصلك هذه الرسائل بعد الآن.",
+      invalid: "هذا الرابط غير صالح.",
     },
     sms: {
       confirmed: (p: string, r: string, d: string, h: string, n: number) =>

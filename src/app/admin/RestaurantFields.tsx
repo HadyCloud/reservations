@@ -167,6 +167,36 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
           )}
         </div>
       </Card>
+
+      <Card className="space-y-4">
+        <div>
+          <h2 className="text-lg font-bold">Après la visite</h2>
+          <p className="mt-1 text-sm text-stone-600">
+            Le lendemain vers 11 h, chaque client venu reçoit un email de remerciement qui l&apos;invite à
+            laisser un avis Google (rien n&apos;est offert en échange : Google l&apos;interdit). Tout est
+            automatique : le restaurateur voit seulement « Client remercié par email » dans l&apos;historique
+            de la réservation. Nécessite les emails Brevo ci-dessus.
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-stone-800">
+          <input
+            type="checkbox"
+            name="thank_you"
+            value="1"
+            defaultChecked={Boolean(r?.settings.thankYou)}
+            className="size-4"
+          />
+          Envoyer un email de remerciement le lendemain
+        </label>
+        <Field
+          label="Lien pour laisser un avis Google"
+          name="review_url"
+          type="url"
+          defaultValue={r?.settings.reviewUrl ?? ""}
+          placeholder="https://g.page/r/…/review"
+          hint="Fiche Google du restaurant → « Demander des avis » → copier le lien."
+        />
+      </Card>
     </>
   );
 }

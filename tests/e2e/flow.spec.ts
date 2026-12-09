@@ -1,9 +1,11 @@
+import { createHmac } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { type Browser, expect, type FrameLocator, type Page, test } from "@playwright/test";
 
 /**
  * The whole story on a fresh database (see scripts/e2e-server.ts): admin set-up, a restaurant and its
- * restaurateur, a booking from the restaurant's own website (iframe), acceptance, refusal, capacity, isolation.
+ * restaurateur, a booking from the restaurant's own website (iframe), acceptance, refusal, capacity, isolation,
+ * and the day-after thank-you email.
  */
 
 const SITE = "http://localhost:4000"; // fake restaurant website, allowed for Maison L by the e2e seed
@@ -18,6 +20,9 @@ function nextWeekday(weekday: number, ahead: number): string {
 }
 const TUESDAY = nextWeekday(2, 2);
 const WEDNESDAY = nextWeekday(3, 3);
+const YESTERDAY = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+/** Same value as SESSION_SECRET in scripts/e2e-server.ts (signs the unsubscribe links). */
+const E2E_SESSION_SECRET = "e2e-only-session-secret-0123456789";
 
 const alertIn = (page: Page) => page.locator("form [role=alert]");
 
@@ -196,5 +201,63 @@ test("admin → restaurant → booking from the website → restaurateur", async
   await test.step("a restaurateur only sees their own restaurant", async () => {
     expect((await resto.goto("/app/le-petit-test"))?.status()).toBe(404);
     expect((await resto.goto("/admin"))?.status()).toBe(404);
+  });
+
+  await test.step("the day after a visit, the customer is thanked automatically", async () => {
+    // Set up by the platform admin only: emails, then "Après la visite".
+    await admin.goto("/admin/maison-l");
+    await admin.fill('input[name="email_from"]', "reservations@maison-l.test");
+    await admin.fill('input[name="brevo_key"]', "xkeysib-e2e-dummy");
+    await admin.check('input[name="thank_you"]');
+    await admin.fill('input[name="review_url"]', "https://g.page/r/maison-l-e2e/review");
+    await admin.getByRole("button", { name: "Enregistrer la fiche" }).click();
+    await expect(admin.getByText("Restaurant enregistré.")).toBeVisible();
+    await admin.getByRole("button", { name: "Envoyer un exemple du remerciement" }).click();
+    await expect(admin.getByText(/Exemple du remerciement envoyé/)).toBeVisible();
+
+    // The booking form now tells customers about it.
+    await admin.goto("/r/maison-l");
+    await expect(admin.getByText(/vous remercier après votre visite/)).toBeVisible();
+
+    // A visit yesterday (phone booking with an email), then the daily job.
+    await resto.goto("/app/maison-l/new");
+    await resto.fill('input[name="date"]', YESTERDAY);
+    await resto.fill('input[name="time"]', "20:00");
+    await resto.fill('input[name="partySize"]', "2");
+    await resto.fill('input[name="firstName"]', "Paul");
+    await resto.fill('input[name="lastName"]', "Lefèvre");
+    await resto.fill('input[name="phone"]', "0611112222");
+    await resto.fill('input[name="email"]', "paul@example.com");
+    await resto
+      .getByRole("button", { name: /Ajouter|Enregistrer/ })
+      .last()
+      .click();
+    await resto.waitForURL(/\/reservations\/\d+/);
+    const bookingUrl = resto.url().split("?")[0] ?? "";
+    expect((await resto.request.get("/cdn-cgi/local/scheduled?cron=0+10+*+*+*")).ok()).toBe(true);
+    await expect
+      .poll(
+        async () => {
+          await resto.goto(bookingUrl);
+          return resto.getByText("Client remercié par email").count();
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(1);
+    // Nothing else changes for the restaurateur: no new button.
+    await expect(resto.getByRole("button", { name: /remerci/i })).toHaveCount(0);
+
+    // The unsubscribe link of the email (signed), confirmed with a button.
+    const href = (await resto.locator('a[href*="/customers/"]').first().getAttribute("href")) ?? "";
+    const customerId = Number(/customers\/(\d+)/.exec(href)?.[1]);
+    const sig = createHmac("sha256", E2E_SESSION_SECRET)
+      .update(`unsubscribe:${customerId}`)
+      .digest("hex")
+      .slice(0, 32);
+    await admin.goto(`/desinscription/${customerId}.${sig}?lang=fr`);
+    await admin.getByRole("button", { name: "Me désinscrire" }).click();
+    await expect(admin.getByText("C'est noté : vous ne recevrez plus ces emails.")).toBeVisible();
+    await admin.goto(`/desinscription/${customerId}.${"0".repeat(32)}?lang=fr`);
+    await expect(admin.getByText("Ce lien n'est pas valide.")).toBeVisible();
   });
 });

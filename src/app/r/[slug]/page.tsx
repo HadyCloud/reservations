@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { canEmail } from "@/lib/email";
 import { db, turnstileSiteKey } from "@/lib/env";
 import { getRestaurantBySlug } from "@/lib/repo";
 import { firstBookableDate } from "@/lib/slots";
@@ -50,6 +51,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
         email: restaurant.reservation_email,
         maxPartyOnline: restaurant.settings.maxPartyOnline,
         lastSlotBeforeCloseMin: restaurant.settings.lastSlotBeforeCloseMin,
+        thankYou: restaurant.settings.thankYou && canEmail(restaurant),
       }}
       today={today}
       initialDate={firstBookableDate(restaurant.hours, restaurant.settings, now)}

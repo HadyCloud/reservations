@@ -36,6 +36,11 @@ export async function hmac(secret: string, data: string): Promise<string> {
   return [...sig].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Constant-time comparison of two strings (signatures, tokens). */
+export function safeEqual(a: string, b: string): boolean {
+  return equalBytes(enc.encode(a), enc.encode(b));
+}
+
 function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;

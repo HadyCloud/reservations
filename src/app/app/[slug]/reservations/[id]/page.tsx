@@ -32,6 +32,7 @@ const ACTION_LABELS: Record<string, string> = {
   updated: "Modifiée",
   email_sent: "Email envoyé au client",
   email_failed: "Échec d'envoi de l'email",
+  thanked: "Client remercié par email",
 };
 
 export default async function ReservationPage({ params, searchParams }: Props) {

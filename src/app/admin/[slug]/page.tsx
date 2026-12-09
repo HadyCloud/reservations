@@ -198,9 +198,14 @@ export default async function AdminRestaurantPage({
               type="email"
               defaultValue={r.reservation_email}
             />
-            <SubmitButton variant="secondary" pendingLabel="Envoi…">
-              Envoyer un email de test
-            </SubmitButton>
+            <div className="flex flex-wrap gap-2">
+              <SubmitButton variant="secondary" pendingLabel="Envoi…" name="kind" value="test">
+                Envoyer un email de test
+              </SubmitButton>
+              <SubmitButton variant="secondary" pendingLabel="Envoi…" name="kind" value="thank_you">
+                Envoyer un exemple du remerciement
+              </SubmitButton>
+            </div>
           </ActionForm>
         </Card>
       </div>

@@ -22,6 +22,10 @@ export type Settings = {
   maxAdvanceDays: number;
   /** Online bookings are confirmed at once; when off, each request waits for the restaurant's answer. */
   autoConfirm: boolean;
+  /** Day-after thank-you email to every customer who came (set in the platform admin). */
+  thankYou: boolean;
+  /** The restaurant's "write a Google review" link, shown in the thank-you email ("" = none). */
+  reviewUrl: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -32,6 +36,8 @@ export const DEFAULT_SETTINGS: Settings = {
   minLeadMin: 120,
   maxAdvanceDays: 60,
   autoConfirm: true,
+  thankYou: false,
+  reviewUrl: "",
 };
 
 export const settingsSchema = z.object({
@@ -49,7 +55,21 @@ export const settingsSchema = z.object({
     .max(7 * 24 * 60),
   maxAdvanceDays: z.coerce.number().int().min(1).max(365),
   autoConfirm: z.boolean(),
+  thankYou: z.boolean(),
+  reviewUrl: z
+    .string()
+    .max(500)
+    .refine((v) => v === "" || isHttpsUrl(v), "Adresse https attendue"),
 });
+
+/** An absolute https:// address (used for the Google review link). */
+export function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 const windowSchema = z
   .object({ open: z.string().refine(isTime), close: z.string().refine(isTime) })

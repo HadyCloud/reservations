@@ -276,6 +276,9 @@ export async function settingsAction(slug: string, _: ActionState, data: FormDat
     minLeadMin: str(data, "minLeadMin"),
     maxAdvanceDays: str(data, "maxAdvanceDays"),
     autoConfirm: data.get("autoConfirm") === "1",
+    // Set in the platform admin only: kept as they are.
+    thankYou: restaurant.settings.thankYou,
+    reviewUrl: restaurant.settings.reviewUrl,
   });
   if (!settings.success) return fail("Vérifiez les réglages de réservation.");
   let hoursJson: unknown;

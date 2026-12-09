@@ -22,6 +22,8 @@ function layout(opts: {
   rows?: Row[];
   footer?: string;
   cta?: { label: string; url: string };
+  /** Small link under the footer ("Ne plus recevoir ces emails"). */
+  unsubscribe?: { label: string; url: string };
 }): string {
   const dir = opts.lang === "ar" ? "rtl" : "ltr";
   const align = dir === "rtl" ? "right" : "left";
@@ -39,7 +41,9 @@ ${opts.paragraphs.map((p) => `<tr><td style="font-size:15px;line-height:1.55;col
 ${rows ? `<tr><td style="padding:8px 0 4px"><table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px">${rows}</table></td></tr>` : ""}
 ${opts.cta ? `<tr><td style="padding:16px 0 4px"><a href="${escapeHtml(opts.cta.url)}" style="display:inline-block;background:#1f1a14;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:600;font-size:15px">${escapeHtml(opts.cta.label)}</a></td></tr>` : ""}
 ${opts.footer ? `<tr><td style="font-size:13px;color:#6b6257;padding-top:16px;border-top:1px solid #eee5d8">${escapeHtml(opts.footer)}</td></tr>` : ""}
-</table></td></tr></table></body></html>`;
+</table>
+${opts.unsubscribe ? `<p style="font-size:12px;color:#8a8175;margin:14px 0 0"><a href="${escapeHtml(opts.unsubscribe.url)}" style="color:#8a8175">${escapeHtml(opts.unsubscribe.label)}</a></p>` : ""}
+</td></tr></table></body></html>`;
 }
 
 function textOf(
@@ -135,6 +139,33 @@ export function restaurantNewBookingEmail(
     subject: `${b.restaurantName} : nouvelle ${what}, ${formatDate(b.date, "fr", { weekday: "short", day: "numeric", month: "short", year: undefined })} ${formatTime(b.startMin, "fr")}, ${b.partySize} pers.`,
     html: layout({ lang: "fr", title, paragraphs, rows, cta }),
     text: textOf(title, paragraphs, rows, undefined, cta),
+  };
+}
+
+/**
+ * The day after the visit: thanks, and an invitation to leave a Google review. Sent to every customer who came,
+ * with nothing offered in return (Google forbids incentivised reviews).
+ */
+export function thankYouEmail(t: {
+  restaurantName: string;
+  firstName: string;
+  lang: Lang;
+  reviewUrl: string | null;
+  unsubscribeUrl: string;
+}): EmailContent {
+  const s = strings(t.lang).mail;
+  const paragraphs = [
+    s.hello(t.firstName),
+    s.thanksIntro,
+    ...(t.reviewUrl ? [s.thanksReview] : []),
+    s.thanksBye,
+  ];
+  const cta = t.reviewUrl ? { label: s.thanksCta, url: t.reviewUrl } : undefined;
+  const unsubscribe = { label: s.unsubscribe, url: t.unsubscribeUrl };
+  return {
+    subject: s.thanksSubject(t.restaurantName),
+    html: layout({ lang: t.lang, title: t.restaurantName, paragraphs, cta, footer: s.contact, unsubscribe }),
+    text: `${textOf(t.restaurantName, paragraphs, [], s.contact, cta)}\n\n${unsubscribe.label} : ${unsubscribe.url}`,
   };
 }
 

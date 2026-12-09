@@ -6,12 +6,12 @@ import { type ActionState, fail, ok } from "@/lib/action-state";
 import { createUserToken, requirePlatformAdmin } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import { canEmail, sendRestaurantEmail } from "@/lib/email";
-import { inviteEmail, testEmail } from "@/lib/emails";
+import { inviteEmail, testEmail, thankYouEmail } from "@/lib/emails";
 import { db, encryptionKey } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
 import { getRestaurantBySlug, type Restaurant } from "@/lib/repo";
 import { baseUrl } from "@/lib/request";
-import { DEFAULT_SETTINGS, hoursSchema, settingsSchema } from "@/lib/settings";
+import { DEFAULT_SETTINGS, hoursSchema, isHttpsUrl, settingsSchema } from "@/lib/settings";
 import { originOf, slugify } from "@/lib/validation";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
@@ -28,6 +28,9 @@ type Details = {
   emailFrom: string;
   emailFromName: string;
   brevoKey: string;
+  /** "Après la visite": day-after thank-you email and the Google review link. */
+  thankYou: boolean;
+  reviewUrl: string;
 };
 
 /** Fields shared by "new restaurant" and "edit restaurant". */
@@ -71,6 +74,9 @@ function parseDetails(data: FormData): { ok: true; d: Details } | { ok: false; s
   }
   if (brevoKey && (/\s/.test(brevoKey) || brevoKey.length > 200))
     return { ok: false, state: fail("Clé API Brevo invalide.") };
+  const reviewUrl = str(data, "review_url");
+  if (reviewUrl && (!isHttpsUrl(reviewUrl) || reviewUrl.length > 500))
+    return { ok: false, state: fail("Lien d'avis Google invalide : il doit commencer par https://.") };
   return {
     ok: true,
     d: {
@@ -84,6 +90,8 @@ function parseDetails(data: FormData): { ok: true; d: Details } | { ok: false; s
       emailFrom,
       emailFromName: str(data, "email_from_name"),
       brevoKey,
+      thankYou: str(data, "thank_you") === "1",
+      reviewUrl,
     },
   };
 }
@@ -140,6 +148,8 @@ export async function createRestaurantAction(_: ActionState, data: FormData): Pr
   const settings = {
     ...DEFAULT_SETTINGS,
     durationMin: duration.success ? duration.data : DEFAULT_SETTINGS.durationMin,
+    thankYou: d.thankYou,
+    reviewUrl: d.reviewUrl,
   };
   await database
     .prepare(
@@ -194,7 +204,7 @@ export async function updateRestaurantAction(
     .prepare(
       `UPDATE restaurants SET name = ?, website = ?, allowed_origins = ?, capacity = ?, hours = ?, reservation_email = ?,
          reservation_phone = NULLIF(?, ''), email_from = NULLIF(?, ''), email_from_name = NULLIF(?, ''), brevo_key_enc = ?,
-         active = ?, updated_at = datetime('now')
+         settings = ?, active = ?, updated_at = datetime('now')
        WHERE id = ?`,
     )
     .bind(
@@ -208,6 +218,7 @@ export async function updateRestaurantAction(
       d.emailFrom,
       d.emailFromName,
       brevoEnc,
+      JSON.stringify({ ...restaurant.settings, thankYou: d.thankYou, reviewUrl: d.reviewUrl }),
       str(data, "active") === "1" ? 1 : 0,
       restaurant.id,
     )
@@ -224,6 +235,23 @@ export async function testEmailAction(slug: string, _: ActionState, data: FormDa
   if (!canEmail(restaurant))
     return fail("Renseignez d'abord l'email expéditeur et la clé API Brevo, puis enregistrez.");
   const to = str(data, "to").toLowerCase() || restaurant.reservation_email;
+  if (str(data, "kind") === "thank_you") {
+    // The day-after email as a customer gets it; its unsubscribe link is a dummy one.
+    const sample = thankYouEmail({
+      restaurantName: restaurant.name,
+      firstName: "Camille",
+      lang: "fr",
+      reviewUrl: restaurant.settings.reviewUrl || null,
+      unsubscribeUrl: `${await baseUrl()}/desinscription/exemple?lang=fr`,
+    });
+    const sent = await sendRestaurantEmail(restaurant, { email: to }, sample);
+    if (!sent.ok) return fail(sent.error);
+    return ok(
+      restaurant.settings.reviewUrl
+        ? `Exemple du remerciement envoyé à ${to}.`
+        : `Exemple du remerciement envoyé à ${to}, sans bouton d'avis : ajoutez le lien Google dans la fiche.`,
+    );
+  }
   const res = await sendRestaurantEmail(restaurant, { email: to }, testEmail(restaurant.name));
   return res.ok ? ok(`Email de test envoyé à ${to}. Vérifiez aussi les spams.`) : fail(res.error);
 }

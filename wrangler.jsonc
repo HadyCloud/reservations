@@ -26,8 +26,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Daily 10:00 UTC: thank-you emails for yesterday's visits (src/lib/followup.ts).
   // 1st of each month, 03:00 UTC: anonymise customers inactive for 3 years.
-  "triggers": { "crons": ["0 3 1 * *"] },
+  "triggers": { "crons": ["0 10 * * *", "0 3 1 * *"] },
   // Variables and secrets are set in the dashboard (Settings → Variables and Secrets); keep them on deploy.
   "keep_vars": true,
   "observability": { "enabled": true }

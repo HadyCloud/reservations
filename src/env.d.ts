@@ -13,5 +13,7 @@ declare global {
     TURNSTILE_SECRET_KEY?: string;
     /** Public URL of the platform (emails, embed code). Falls back to the request origin. */
     PUBLIC_URL?: string;
+    /** "1" in the local end-to-end tests only: emails are logged instead of sent. */
+    EMAIL_DRY_RUN?: string;
   }
 }

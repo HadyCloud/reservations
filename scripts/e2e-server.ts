@@ -12,6 +12,9 @@ const VARS = {
   SETUP_TOKEN: "e2e-setup",
   SESSION_SECRET: "e2e-only-session-secret-0123456789",
   ENCRYPTION_KEY: "ZTJlLW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE=", // "e2e-only-encryption-key-32bytes!"
+  PUBLIC_URL: `http://127.0.0.1:${PORT}`,
+  // Emails are logged instead of sent (no Brevo call from the tests).
+  EMAIL_DRY_RUN: "1",
 };
 
 rmSync(PERSIST, { recursive: true, force: true });

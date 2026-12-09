@@ -1,5 +1,5 @@
 import { decryptSecret } from "./crypto";
-import { encryptionKey } from "./env";
+import { encryptionKey, env } from "./env";
 import type { Restaurant } from "./repo";
 
 export type EmailContent = { subject: string; html: string; text: string };
@@ -18,6 +18,8 @@ export async function sendRestaurantEmail(
   r: Restaurant,
   to: { email: string; name?: string },
   content: EmailContent,
+  /** Outside a request (scheduled jobs) the caller passes the Worker's secrets. */
+  opts?: { encryptionKey?: string; dryRun?: boolean },
 ): Promise<SendResult> {
   if (!canEmail(r)) {
     console.log(
@@ -25,9 +27,14 @@ export async function sendRestaurantEmail(
     );
     return { ok: false, skipped: true, error: "Email non configuré pour ce restaurant" };
   }
+  // EMAIL_DRY_RUN (local end-to-end tests only): log instead of calling Brevo.
+  if (opts?.dryRun ?? dryRunFromEnv()) {
+    console.log(`[email dry run] ${r.slug} to=${to.email} subject="${content.subject}"`);
+    return { ok: true };
+  }
   let apiKey: string;
   try {
-    apiKey = await decryptSecret(r.brevo_key_enc ?? "", encryptionKey());
+    apiKey = await decryptSecret(r.brevo_key_enc ?? "", opts?.encryptionKey ?? encryptionKey());
   } catch {
     return { ok: false, error: "Clé Brevo illisible : saisissez-la à nouveau dans l'admin" };
   }
@@ -53,6 +60,14 @@ export async function sendRestaurantEmail(
   const detail = await res.text().catch(() => "");
   console.error(`[brevo ${res.status}] ${r.slug}: ${detail.slice(0, 300)}`);
   return { ok: false, error: brevoError(res.status, detail) };
+}
+
+function dryRunFromEnv(): boolean {
+  try {
+    return env().EMAIL_DRY_RUN === "1";
+  } catch {
+    return false;
+  }
 }
 
 /** Plain-French explanation of the usual Brevo refusals. */
