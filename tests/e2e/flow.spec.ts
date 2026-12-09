@@ -23,7 +23,7 @@ const alertIn = (page: Page) => page.locator("form [role=alert]");
 
 /** Waits for the confirmation, or fails with the message the form shows. */
 async function expectSent(form: FrameLocator) {
-  const sent = form.getByText(/Demande envoyée/);
+  const sent = form.getByText(/Réservation confirmée|Demande envoyée/);
   const error = form.locator("form [role=alert]");
   await expect(sent.or(error).first()).toBeVisible({ timeout: 15_000 });
   if (await error.isVisible()) throw new Error(`Booking form error: ${await error.innerText()}`);
@@ -121,6 +121,7 @@ test("admin → restaurant → booking from the website → restaurateur", async
       .evaluate((el) => Number.parseInt(el.style.height, 10));
     await form.locator('button[type="submit"]').click();
     await expectSent(form);
+    await expect(form.getByText("Réservation confirmée !")).toBeVisible();
     // The iframe follows its content: the confirmation is much shorter than the form.
     await expect
       .poll(() => page.locator("#reserver iframe").evaluate((el) => Number.parseInt(el.style.height, 10)))
@@ -131,16 +132,17 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })
   ).newPage();
 
-  await test.step("the restaurateur activates the account and accepts", async () => {
+  await test.step("the restaurateur activates the account: the online booking is already confirmed", async () => {
     await resto.goto(invite);
     for (const field of await resto.locator('input[type="password"]').all())
       await field.fill("motdepasse-resto-1");
     await resto.getByRole("button", { name: /Enregistrer/ }).click();
     await resto.waitForURL("**/app/maison-l");
-    await resto.getByRole("link", { name: /1 en attente/ }).click();
+    await expect(resto.getByRole("link", { name: /en attente/ })).toHaveCount(0);
+    await resto.goto(`/app/maison-l?date=${TUESDAY}`);
     await resto.getByText("Camille Martin").first().click();
-    await resto.getByRole("button", { name: "Accepter" }).first().click();
     await expect(resto.getByText("Confirmée").first()).toBeVisible();
+    await expect(resto.getByText("Réservée en ligne (confirmée automatiquement)")).toBeVisible();
     const sms = decodeURIComponent(
       (await resto.locator('a[href^="sms:"]').first().getAttribute("href")) ?? "",
     );
@@ -165,7 +167,12 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(alertIn(resto)).toContainText("Capacité dépassée");
   });
 
-  await test.step("a second request is declined with a message", async () => {
+  await test.step("with automatic confirmation off, a request is declined with a message", async () => {
+    await resto.goto("/app/maison-l/settings");
+    await resto.getByLabel("Confirmer automatiquement").uncheck();
+    await resto.getByRole("button", { name: "Enregistrer les réglages" }).click();
+    await expect(resto.getByText("Réglages enregistrés.")).toBeVisible();
+
     await form.getByText("Faire une autre réservation").click();
     await form.locator('input[type="date"]').fill(WEDNESDAY);
     await form.getByLabel("Heure").selectOption("13:00");
@@ -175,6 +182,7 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await form.locator('input[name="email"]').fill("lea@example.com");
     await form.locator('button[type="submit"]').click();
     await expectSent(form);
+    await expect(form.getByText("Demande envoyée !")).toBeVisible();
     await resto.goto("/app/maison-l?f=pending&date=all");
     const row = resto.locator("li", { hasText: "Léa Durand" });
     await row.getByRole("button", { name: "Refuser" }).click();

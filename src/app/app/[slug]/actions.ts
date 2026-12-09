@@ -275,6 +275,7 @@ export async function settingsAction(slug: string, _: ActionState, data: FormDat
     maxPartyOnline: str(data, "maxPartyOnline"),
     minLeadMin: str(data, "minLeadMin"),
     maxAdvanceDays: str(data, "maxAdvanceDays"),
+    autoConfirm: data.get("autoConfirm") === "1",
   });
   if (!settings.success) return fail("Vérifiez les réglages de réservation.");
   let hoursJson: unknown;

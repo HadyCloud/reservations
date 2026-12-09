@@ -20,6 +20,26 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         </div>
       )}
       <ActionForm action={settingsAction.bind(null, slug)} className="space-y-4">
+        <Card className="space-y-2">
+          <h2 className="text-lg font-bold">Réservations en ligne</h2>
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="autoConfirm"
+              value="1"
+              defaultChecked={s.autoConfirm}
+              className="mt-0.5 size-4 shrink-0"
+            />
+            <span>
+              <span className="block font-semibold text-stone-800">Confirmer automatiquement</span>
+              <span className="block text-stone-600">
+                Le client reçoit sa confirmation par email dès qu&apos;il réserve, et vous êtes prévenu par
+                email. Décochez pour accepter ou refuser vous-même chaque demande.
+              </span>
+            </span>
+          </label>
+        </Card>
+
         <Card className="space-y-4">
           <h2 className="text-lg font-bold">Capacité et créneaux</h2>
           <div className="grid gap-4 sm:grid-cols-2">

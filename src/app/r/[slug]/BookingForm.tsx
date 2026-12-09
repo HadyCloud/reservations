@@ -79,7 +79,9 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState("");
   const [sending, setSending] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  // Set once the booking went through: confirmed at once or a request, and whether an email is on its way.
+  const [sent, setSent] = useState<{ email: string; confirmed: boolean; emailed: boolean } | null>(null);
+  const isSent = sent !== null;
   const [token, setToken] = useState("");
   const captchaRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -116,7 +118,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
 
   // Turnstile (anti-bot), rendered explicitly once the script is there.
   useEffect(() => {
-    if (!siteKey || sentTo) return;
+    if (!siteKey || isSent) return;
     const render = () => {
       if (!captchaRef.current || !window.turnstile || widgetId.current) return;
       widgetId.current = window.turnstile.render(captchaRef.current, {
@@ -143,7 +145,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [siteKey, lang, sentTo]);
+  }, [siteKey, lang, isSent]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -180,7 +182,12 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         }),
       });
       if (res.ok) {
-        setSentTo(value("email"));
+        const done = (await res.json().catch(() => ({}))) as { status?: string; emailed?: boolean };
+        setSent({
+          email: value("email"),
+          confirmed: done.status === "confirmed",
+          emailed: done.emailed !== false && Boolean(value("email")),
+        });
         window.parent?.postMessage({ type: "resa:sent" }, "*");
         return;
       }
@@ -212,7 +219,14 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     }
   }
 
-  if (sentTo !== null) {
+  if (sent !== null) {
+    const doneText = sent.confirmed
+      ? sent.emailed
+        ? s.confirmedText(sent.email)
+        : s.confirmedNoEmail
+      : sent.emailed
+        ? s.successText(sent.email)
+        : s.successNoEmail;
     return (
       <div className="py-6 text-center" role="status">
         <div
@@ -222,15 +236,15 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         >
           ✓
         </div>
-        <h2 className="text-xl font-bold">{s.successTitle}</h2>
+        <h2 className="text-xl font-bold">{sent.confirmed ? s.confirmedTitle : s.successTitle}</h2>
         <p className="mx-auto mt-2 max-w-sm" style={{ color: "var(--resa-muted)" }}>
-          {sentTo ? s.successText(sentTo) : s.successNoEmail}
+          {doneText}
         </p>
         <button
           type="button"
           className="mt-6 underline underline-offset-4"
           onClick={() => {
-            setSentTo(null);
+            setSent(null);
             setTime("");
             void load();
           }}

@@ -106,12 +106,17 @@ export function customerEmail(kind: CustomerEmailKind, b: BookingInfo, reason?: 
   };
 }
 
-/** Notification to the restaurant (French: the dashboard is in French). */
-export function restaurantNewRequestEmail(
+/**
+ * Notification to the restaurant (French: the dashboard is in French): a booking confirmed automatically,
+ * or a request waiting for an answer.
+ */
+export function restaurantNewBookingEmail(
   b: BookingInfo & { lastName: string; phone: string; email: string },
   url: string,
+  confirmed: boolean,
 ): EmailContent {
-  const title = `Nouvelle demande : ${b.firstName} ${b.lastName}, ${b.partySize} pers.`;
+  const what = confirmed ? "réservation" : "demande";
+  const title = `Nouvelle ${what} : ${b.firstName} ${b.lastName}, ${b.partySize} pers.`;
   const rows: Row[] = [
     ["Date", formatDate(b.date, "fr")],
     ["Heure", formatTime(b.startMin, "fr")],
@@ -120,10 +125,14 @@ export function restaurantNewRequestEmail(
     ["Email", b.email],
   ];
   if (b.note) rows.push(["Note", b.note]);
-  const cta = { label: "Accepter ou refuser", url };
-  const paragraphs = [`Une demande de réservation est arrivée pour ${b.restaurantName}.`];
+  const cta = confirmed ? { label: "Voir la réservation", url } : { label: "Accepter ou refuser", url };
+  const paragraphs = [
+    confirmed
+      ? `Une réservation en ligne vient d'être confirmée automatiquement pour ${b.restaurantName}. Le client a reçu sa confirmation par email.`
+      : `Une demande de réservation est arrivée pour ${b.restaurantName}.`,
+  ];
   return {
-    subject: `${b.restaurantName} : nouvelle demande, ${formatDate(b.date, "fr", { weekday: "short", day: "numeric", month: "short", year: undefined })} ${formatTime(b.startMin, "fr")}, ${b.partySize} pers.`,
+    subject: `${b.restaurantName} : nouvelle ${what}, ${formatDate(b.date, "fr", { weekday: "short", day: "numeric", month: "short", year: undefined })} ${formatTime(b.startMin, "fr")}, ${b.partySize} pers.`,
     html: layout({ lang: "fr", title, paragraphs, rows, cta }),
     text: textOf(title, paragraphs, rows, undefined, cta),
   };

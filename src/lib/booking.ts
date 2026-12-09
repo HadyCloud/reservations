@@ -1,6 +1,6 @@
 import { fits } from "./capacity";
 import { canEmail, sendRestaurantEmail } from "./email";
-import { type CustomerEmailKind, customerEmail, restaurantNewRequestEmail } from "./emails";
+import { type CustomerEmailKind, customerEmail, restaurantNewBookingEmail } from "./emails";
 import { afterResponse, db } from "./env";
 import {
   holdsForDay,
@@ -37,13 +37,16 @@ export async function availability(r: Restaurant, date: string, partySize: numbe
 
 export type CreateError = "full" | "slot" | "rate" | "captcha" | "group";
 
-/** A booking request from the public form: checks, then an atomic insert as "pending", then emails. */
+/**
+ * A booking from the public form: checks, then an atomic insert, then emails. With settings.autoConfirm (the
+ * default) it is "confirmed" at once and the customer gets the confirmation; otherwise it is a "pending" request.
+ */
 export async function createWebBooking(
   r: Restaurant,
   req: BookingRequest,
   ip: string,
   dashboardUrl: string,
-): Promise<{ ok: true; id: number } | { ok: false; error: CreateError }> {
+): Promise<{ ok: true; id: number; status: "confirmed" | "pending" } | { ok: false; error: CreateError }> {
   const database = db();
   if (!(await rateLimit(database, `book:ip:${ip}`, 10, 60 * 60 * 1000))) return { ok: false, error: "rate" };
   if (!(await verifyTurnstile(req.turnstileToken, ip))) return { ok: false, error: "captcha" };
@@ -55,14 +58,16 @@ export async function createWebBooking(
   if (!bookable || !isWithinBookingWindow(req.date, startMin, now, r.settings))
     return { ok: false, error: "slot" };
 
-  const pendingForPhone = await database
+  // Anti-abuse: at most 3 upcoming online bookings (requests or confirmed) per phone number.
+  const upcomingForPhone = await database
     .prepare(
       `SELECT COUNT(*) AS n FROM reservations r JOIN customers c ON c.id = r.customer_id
-       WHERE r.restaurant_id = ? AND c.phone = ? AND r.status = 'pending' AND r.date >= ?`,
+       WHERE r.restaurant_id = ? AND c.phone = ? AND r.status IN ('pending', 'confirmed') AND r.date >= ?`,
     )
     .bind(r.id, req.phone, now.date)
     .first<{ n: number }>();
-  if ((pendingForPhone?.n ?? 0) >= 3) return { ok: false, error: "rate" };
+  if ((upcomingForPhone?.n ?? 0) >= 3) return { ok: false, error: "rate" };
+  const status = r.settings.autoConfirm ? "confirmed" : "pending";
 
   const customerId = await upsertCustomer(database, r.id, req);
   const id = await insertReservationIfRoom(
@@ -76,13 +81,13 @@ export async function createWebBooking(
       partySize: req.partySize,
       note: req.note,
       lang: req.lang,
-      status: "pending",
+      status,
       source: "web",
     },
     r.capacity,
   );
   if (id === null) return { ok: false, error: "full" };
-  await logEvent(database, id, null, "created", { source: "web" });
+  await logEvent(database, id, null, status === "confirmed" ? "booked" : "created", { source: "web" });
 
   const info = {
     restaurantName: r.name,
@@ -101,16 +106,16 @@ export async function createWebBooking(
       sendRestaurantEmail(
         r,
         { email: req.email, name: `${req.firstName} ${req.lastName}` },
-        customerEmail("received", info),
+        customerEmail(status === "confirmed" ? "confirmed" : "received", info),
       ),
       sendRestaurantEmail(
         r,
         { email: r.reservation_email, name: r.name },
-        restaurantNewRequestEmail(info, `${dashboardUrl}/reservations/${id}`),
+        restaurantNewBookingEmail(info, `${dashboardUrl}/reservations/${id}`, status === "confirmed"),
       ),
     ]),
   );
-  return { ok: true, id };
+  return { ok: true, id, status };
 }
 
 /** Emails the customer about a change made by the restaurant (if both sides have email). */

@@ -1,4 +1,5 @@
 import { createWebBooking } from "@/lib/booking";
+import { canEmail } from "@/lib/email";
 import { db } from "@/lib/env";
 import { getRestaurantBySlug } from "@/lib/repo";
 import { baseUrl, clientIp } from "@/lib/request";
@@ -24,5 +25,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     `${await baseUrl()}/app/${restaurant.slug}`,
   );
   if (!result.ok) return Response.json({ error: result.error }, { status: STATUS[result.error] });
-  return Response.json({ ok: true }, { status: 201 });
+  return Response.json(
+    { ok: true, status: result.status, emailed: canEmail(restaurant) && Boolean(parsed.data.email) },
+    { status: 201 },
+  );
 }

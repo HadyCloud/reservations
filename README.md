@@ -4,7 +4,8 @@ Online reservations for the restaurants whose websites we build. One platform, m
 
 - **Booking form** (`/r/<slug>`): shown inside the restaurant's own website through a small code snippet (iframe
   that sizes itself), or opened as a direct link (Instagram, Google, WhatsApp). French, English, Arabic (RTL).
-- **Restaurant space** (`/app/<slug>`, phone-first): accept or refuse requests, day-by-day planning with a calendar,
+- **Restaurant space** (`/app/<slug>`, phone-first): online bookings land confirmed (or as requests to accept or refuse,
+  if automatic confirmation is turned off), day-by-day planning with a calendar,
   filters (Tout · En attente · À venir · Terminées · Annulées), customer sheets, edits, phone bookings, settings.
   Customers are told by email (the restaurant's own Brevo account) or by a one-tap SMS / WhatsApp message.
 - **Platform admin** (`/admin`, us): add a client restaurant (name, website, capacity, hours, reservation email and
@@ -30,6 +31,9 @@ Emails through each restaurant's Brevo account. No other service.
 
 ### Rules worth knowing
 
+- **Confirmation**: online bookings are confirmed at once by default: the customer gets the confirmation email and
+  the restaurant a "nouvelle réservation" email. Réglages → *Confirmer automatiquement* off turns them into requests
+  that the restaurant accepts or refuses (the customer first gets "demande reçue", then the answer).
 - **Capacity**: a booking holds its covers for the table duration (Maison L: 1h30). A time is offered only if, at
   every moment of the stay, pending + confirmed covers plus the new party stay within capacity (Maison L: 80). The
   check and the insert are one SQL statement, so two customers can never take the same last seats. The restaurant
@@ -38,7 +42,8 @@ Emails through each restaurant's Brevo account. No other service.
   at most 60 days ahead; online parties up to 10. All editable per restaurant in Réglages.
 - **Framing**: the form only displays on the restaurant's declared website (with or without `www`) and the extra
   addresses listed in its admin sheet. Every other page refuses to be framed.
-- **Anti-spam**: honeypot field, rate limits (per IP, max 3 pending requests per phone), optional Cloudflare Turnstile.
+- **Anti-spam**: honeypot field, rate limits (per IP, max 3 upcoming online bookings per phone), optional Cloudflare
+  Turnstile.
 - **GDPR**: customers with no booking for 3 years are anonymised by a monthly cron (1st of the month, 03:00 UTC).
 
 ## Local development

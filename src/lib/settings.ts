@@ -20,6 +20,8 @@ export type Settings = {
   minLeadMin: number;
   /** Latest booking date, from today. */
   maxAdvanceDays: number;
+  /** Online bookings are confirmed at once; when off, each request waits for the restaurant's answer. */
+  autoConfirm: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maxPartyOnline: 10,
   minLeadMin: 120,
   maxAdvanceDays: 60,
+  autoConfirm: true,
 };
 
 export const settingsSchema = z.object({
@@ -45,6 +48,7 @@ export const settingsSchema = z.object({
     .min(0)
     .max(7 * 24 * 60),
   maxAdvanceDays: z.coerce.number().int().min(1).max(365),
+  autoConfirm: z.boolean(),
 });
 
 const windowSchema = z

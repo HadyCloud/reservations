@@ -33,6 +33,10 @@ export const t = {
     successText: (email: string) =>
       `Vous recevrez un email à ${email} dès que le restaurant l'aura confirmée.`,
     successNoEmail: "Le restaurant va confirmer votre demande au plus vite.",
+    confirmedTitle: "Réservation confirmée !",
+    confirmedText: (email: string) =>
+      `Votre table est réservée. Un email de confirmation vous a été envoyé à ${email}.`,
+    confirmedNoEmail: "Votre table est réservée. À bientôt !",
     another: "Faire une autre réservation",
     privacy:
       "Vos coordonnées servent uniquement à gérer votre réservation. Elles ne sont ni revendues ni utilisées à d'autres fins.",
@@ -109,6 +113,9 @@ export const t = {
     successText: (email: string) =>
       `You will receive an email at ${email} as soon as the restaurant confirms it.`,
     successNoEmail: "The restaurant will confirm your request shortly.",
+    confirmedTitle: "Booking confirmed!",
+    confirmedText: (email: string) => `Your table is booked. A confirmation email has been sent to ${email}.`,
+    confirmedNoEmail: "Your table is booked. See you soon!",
     another: "Make another booking",
     privacy:
       "Your details are only used to manage your booking. They are never sold or used for anything else.",
@@ -182,6 +189,9 @@ export const t = {
     successTitle: "تم إرسال الطلب!",
     successText: (email: string) => `ستصلك رسالة على ${email} فور تأكيد المطعم للحجز.`,
     successNoEmail: "سيؤكد المطعم طلبك في أقرب وقت.",
+    confirmedTitle: "تم تأكيد الحجز!",
+    confirmedText: (email: string) => `تم حجز طاولتك. أرسلنا رسالة تأكيد إلى ${email}.`,
+    confirmedNoEmail: "تم حجز طاولتك. نراكم قريبًا!",
     another: "حجز آخر",
     privacy: "تُستخدم بياناتك فقط لإدارة حجزك، ولا تُباع ولا تُستخدم لأي غرض آخر.",
     errors: {

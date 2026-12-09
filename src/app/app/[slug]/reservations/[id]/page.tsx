@@ -22,6 +22,7 @@ type Props = {
 
 const ACTION_LABELS: Record<string, string> = {
   created: "Demande créée",
+  booked: "Réservée en ligne (confirmée automatiquement)",
   accept: "Acceptée",
   decline: "Refusée",
   cancel: "Annulée",
