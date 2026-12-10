@@ -2,6 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { hmac, safeEqual } from "./crypto";
 import { canEmail, sendRestaurantEmail } from "./email";
 import { thankYouEmail } from "./emails";
+import { fullName } from "./names";
 import { logEvent, type RestaurantRow, toRestaurant } from "./repo";
 import { addDays, zonedNow } from "./time";
 import type { Lang } from "./validation";
@@ -83,7 +84,7 @@ export async function sendThankYous(deps: ThankYouDeps): Promise<{ sent: number;
         const token = await unsubscribeToken(deps.sessionSecret, b.customer_id);
         const res = await send(
           r,
-          { email: b.email, name: `${b.first_name} ${b.last_name}` },
+          { email: b.email, name: fullName(b.first_name, b.last_name) },
           thankYouEmail({
             restaurantName: r.name,
             firstName: b.first_name,

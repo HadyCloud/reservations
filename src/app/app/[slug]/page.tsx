@@ -291,7 +291,7 @@ function ReservationList({
                         {r.source === "phone" && <Badge>Tél.</Badge>}
                       </span>
                       <span className="mt-0.5 block truncate text-sm text-stone-500">
-                        {formatPhone(r.phone)}
+                        {r.phone ? formatPhone(r.phone) : r.email}
                         {r.note && <span className="italic"> · « {r.note} »</span>}
                       </span>
                     </span>

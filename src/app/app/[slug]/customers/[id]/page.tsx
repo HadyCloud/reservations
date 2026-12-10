@@ -4,7 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, TextArea } from "@/components/ui";
 import { requireRestaurant } from "@/lib/auth";
 import { db } from "@/lib/env";
-import { formatPhone } from "@/lib/phone";
+import { formatPhone, realPhone } from "@/lib/phone";
 import { customerHistory, getCustomer } from "@/lib/repo";
 import { displayStatus, STATUS_LABELS } from "@/lib/status";
 import { formatDate, formatTime, zonedNow } from "@/lib/time";
@@ -24,6 +24,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ slug:
   const visits = statuses.filter((s) => s === "completed").length;
   const noShows = statuses.filter((s) => s === "no_show").length;
   const lastVisit = history.find((r) => displayStatus(r, now) === "completed");
+  const phone = realPhone(customer.phone);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -40,9 +41,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ slug:
           {customer.phone.startsWith("anon-") ? (
             <span className="text-sm text-stone-500">Données anonymisées (inactif depuis 3 ans)</span>
           ) : (
-            <a href={`tel:${customer.phone}`} className={buttonClass("secondary", "justify-start")}>
-              📞 <span className="tabular-nums">{formatPhone(customer.phone)}</span>
-            </a>
+            phone && (
+              <a href={`tel:${phone}`} className={buttonClass("secondary", "justify-start")}>
+                📞 <span className="tabular-nums">{formatPhone(phone)}</span>
+              </a>
+            )
           )}
           {customer.email && (
             <a href={`mailto:${customer.email}`} className={buttonClass("secondary", "justify-start")}>

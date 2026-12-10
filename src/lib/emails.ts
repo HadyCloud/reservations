@@ -1,5 +1,6 @@
 import type { EmailContent } from "./email";
 import { strings } from "./i18n";
+import { fullName } from "./names";
 import { formatPhone } from "./phone";
 import { formatDate, formatTime } from "./time";
 import type { Lang } from "./validation";
@@ -115,17 +116,17 @@ export function customerEmail(kind: CustomerEmailKind, b: BookingInfo, reason?: 
  * or a request waiting for an answer.
  */
 export function restaurantNewBookingEmail(
-  b: BookingInfo & { lastName: string; phone: string; email: string },
+  b: BookingInfo & { lastName: string; phone: string | null; email: string },
   url: string,
   confirmed: boolean,
 ): EmailContent {
   const what = confirmed ? "réservation" : "demande";
-  const title = `Nouvelle ${what} : ${b.firstName} ${b.lastName}, ${b.partySize} pers.`;
+  const title = `Nouvelle ${what} : ${fullName(b.firstName, b.lastName)}, ${b.partySize} pers.`;
   const rows: Row[] = [
     ["Date", formatDate(b.date, "fr")],
     ["Heure", formatTime(b.startMin, "fr")],
     ["Personnes", String(b.partySize)],
-    ["Téléphone", formatPhone(b.phone)],
+    ...(b.phone ? [["Téléphone", formatPhone(b.phone)] as Row] : []),
     ["Email", b.email],
   ];
   if (b.note) rows.push(["Note", b.note]);

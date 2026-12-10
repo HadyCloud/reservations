@@ -1,5 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { type Hold, peakLoad } from "./capacity";
+import { fullName } from "./names";
+import { emailKey, isEmailKey, realPhone } from "./phone";
 import { parseHours, parseSettings, type Settings, type WeekHours } from "./settings";
 import { closeMinutes, windowsFor } from "./slots";
 import { type Filter, filterCondition, type Status } from "./status";
@@ -75,10 +77,18 @@ export type ReservationRow = {
 export type ReservationWithCustomer = ReservationRow & {
   first_name: string;
   last_name: string;
-  phone: string;
+  /** The customer's real number, or null when they left none (or were anonymised). */
+  phone: string | null;
   email: string | null;
   internal_note: string | null;
 };
+
+/** A row as stored: customers.phone may hold the key of a customer without a number (see realPhone). */
+type StoredReservationWithCustomer = Omit<ReservationWithCustomer, "phone"> & { phone: string };
+const withRealPhone = (row: StoredReservationWithCustomer): ReservationWithCustomer => ({
+  ...row,
+  phone: realPhone(row.phone),
+});
 
 const SELECT_WITH_CUSTOMER = `SELECT r.*, c.first_name, c.last_name, c.phone, c.email, c.internal_note
   FROM reservations r JOIN customers c ON c.id = r.customer_id`;
@@ -104,14 +114,47 @@ export async function holdsForDay(
   }));
 }
 
-export type CustomerInput = { firstName: string; lastName: string; phone: string; email: string };
+export type CustomerInput = { firstName: string; lastName: string; phone: string | null; email: string };
 
-/** One customer per phone number and restaurant; details are refreshed on each booking. */
+/**
+ * One customer per phone number and restaurant; details are refreshed on each booking. A customer who left no
+ * number is keyed by email and name (see emailKey): the same person booking later with a number keeps their
+ * record and its history, and so does a customer known by number who books again without it.
+ */
 export async function upsertCustomer(
   db: D1Database,
   restaurantId: number,
   c: CustomerInput,
 ): Promise<number> {
+  const email = c.email.trim().toLowerCase();
+  let key = c.phone;
+  if (email) {
+    const { results } = await db
+      .prepare(
+        `SELECT phone, first_name, last_name FROM customers
+         WHERE restaurant_id = ? AND email = ? ORDER BY updated_at DESC, id DESC`,
+      )
+      .bind(restaurantId, email)
+      .all<{ phone: string; first_name: string; last_name: string }>();
+    const wanted = fullName(c.firstName, c.lastName).toLowerCase();
+    const same = results.find((r) => fullName(r.first_name, r.last_name).toLowerCase() === wanted);
+    if (same && !key) key = same.phone;
+    if (same && key && isEmailKey(same.phone)) {
+      // They gave a number this time: their earlier record (no number) takes it, unless it is already used.
+      await db
+        .prepare(
+          `UPDATE customers SET phone = ?1, updated_at = datetime('now')
+           WHERE restaurant_id = ?2 AND phone = ?3
+             AND NOT EXISTS (SELECT 1 FROM customers WHERE restaurant_id = ?2 AND phone = ?1)`,
+        )
+        .bind(key, restaurantId, same.phone)
+        .run();
+    }
+  }
+  if (!key) {
+    if (!email) throw new Error("A customer needs a phone number or an email");
+    key = emailKey(email, c.firstName, c.lastName);
+  }
   const row = await db
     .prepare(
       `INSERT INTO customers (restaurant_id, first_name, last_name, phone, email)
@@ -123,7 +166,7 @@ export async function upsertCustomer(
          updated_at = datetime('now')
        RETURNING id`,
     )
-    .bind(restaurantId, c.firstName, c.lastName, c.phone, c.email)
+    .bind(restaurantId, c.firstName, c.lastName, key, email)
     .first<{ id: number }>();
   if (!row) throw new Error("Customer upsert failed");
   return row.id;
@@ -236,10 +279,11 @@ export async function getReservation(
   restaurantId: number,
   id: number,
 ): Promise<ReservationWithCustomer | null> {
-  return db
+  const row = await db
     .prepare(`${SELECT_WITH_CUSTOMER} WHERE r.restaurant_id = ? AND r.id = ?`)
     .bind(restaurantId, id)
-    .first<ReservationWithCustomer>();
+    .first<StoredReservationWithCustomer>();
+  return row ? withRealPhone(row) : null;
 }
 
 export type ListQuery = {
@@ -265,7 +309,7 @@ export async function listReservations(db: D1Database, q: ListQuery): Promise<Re
   const search = q.search.trim();
   if (search) {
     const digits = search.replace(/\D/g, "");
-    const phoneMatch = digits.length >= 3 ? " OR c.phone LIKE ?" : "";
+    const phoneMatch = digits.length >= 3 ? " OR (c.phone LIKE ? AND c.phone NOT LIKE 'email:%')" : "";
     where.push(
       `(c.first_name LIKE ? OR c.last_name LIKE ? OR (c.first_name || ' ' || c.last_name) LIKE ?${phoneMatch})`,
     );
@@ -282,8 +326,8 @@ export async function listReservations(db: D1Database, q: ListQuery): Promise<Re
   const { results } = await db
     .prepare(`${SELECT_WITH_CUSTOMER} WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ?`)
     .bind(...params, q.limit ?? 300)
-    .all<ReservationWithCustomer>();
-  return results;
+    .all<StoredReservationWithCustomer>();
+  return results.map(withRealPhone);
 }
 
 /** Number of pending requests from today on (badge in the header). */

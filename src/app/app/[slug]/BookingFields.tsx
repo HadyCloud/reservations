@@ -47,19 +47,11 @@ export function BookingFields({
           defaultValue={d.firstName}
           autoComplete="off"
         />
+        <Field label="Nom" name="lastName" maxLength={60} defaultValue={d.lastName} autoComplete="off" />
         <Field
-          label="Nom"
-          name="lastName"
-          required
-          maxLength={60}
-          defaultValue={d.lastName}
-          autoComplete="off"
-        />
-        <Field
-          label="Téléphone"
+          label="Téléphone (facultatif)"
           name="phone"
           type="tel"
-          required
           defaultValue={d.phone ? formatPhone(d.phone) : undefined}
           autoComplete="off"
         />

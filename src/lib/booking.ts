@@ -2,6 +2,7 @@ import { fits } from "./capacity";
 import { canEmail, sendRestaurantEmail } from "./email";
 import { type CustomerEmailKind, customerEmail, restaurantNewBookingEmail } from "./emails";
 import { afterResponse, db } from "./env";
+import { fullName } from "./names";
 import {
   holdsForDay,
   insertReservationIfRoom,
@@ -58,15 +59,16 @@ export async function createWebBooking(
   if (!bookable || !isWithinBookingWindow(req.date, startMin, now, r.settings))
     return { ok: false, error: "slot" };
 
-  // Anti-abuse: at most 3 upcoming online bookings (requests or confirmed) per phone number.
-  const upcomingForPhone = await database
+  // Anti-abuse: at most 3 upcoming online bookings (requests or confirmed) per phone number or email.
+  const upcomingForContact = await database
     .prepare(
       `SELECT COUNT(*) AS n FROM reservations r JOIN customers c ON c.id = r.customer_id
-       WHERE r.restaurant_id = ? AND c.phone = ? AND r.status IN ('pending', 'confirmed') AND r.date >= ?`,
+       WHERE r.restaurant_id = ?1 AND (c.phone = ?2 OR c.email = ?3)
+         AND r.status IN ('pending', 'confirmed') AND r.date >= ?4`,
     )
-    .bind(r.id, req.phone, now.date)
+    .bind(r.id, req.phone, req.email, now.date)
     .first<{ n: number }>();
-  if ((upcomingForPhone?.n ?? 0) >= 3) return { ok: false, error: "rate" };
+  if ((upcomingForContact?.n ?? 0) >= 3) return { ok: false, error: "rate" };
   const status = r.settings.autoConfirm ? "confirmed" : "pending";
 
   const customerId = await upsertCustomer(database, r.id, req);
@@ -105,7 +107,7 @@ export async function createWebBooking(
     Promise.all([
       sendRestaurantEmail(
         r,
-        { email: req.email, name: `${req.firstName} ${req.lastName}` },
+        { email: req.email, name: fullName(req.firstName, req.lastName) },
         customerEmail(status === "confirmed" ? "confirmed" : "received", info),
       ),
       sendRestaurantEmail(
@@ -130,7 +132,7 @@ export async function notifyCustomer(
   if (!canEmail(r)) return "not-configured";
   const result = await sendRestaurantEmail(
     r,
-    { email: res.email, name: `${res.first_name} ${res.last_name}` },
+    { email: res.email, name: fullName(res.first_name, res.last_name) },
     customerEmail(
       kind,
       {

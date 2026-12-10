@@ -2,12 +2,13 @@
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { strings } from "@/lib/i18n";
-import { formatTime } from "@/lib/time";
+import { hoursParts, periodOf } from "@/lib/slots";
+import { formatTime, toMinutes } from "@/lib/time";
 import type { Lang } from "@/lib/validation";
 
 type Slot = { time: string; service: number; available: boolean };
 type Availability = { date: string; windows: { open: string; close: string }[]; slots: Slot[] };
-type Field = "firstName" | "lastName" | "phone" | "email" | "date" | "time" | "partySize" | "note";
+type Field = "name" | "phone" | "email" | "date" | "time" | "partySize" | "note";
 
 type Props = {
   slug: string;
@@ -64,10 +65,13 @@ function useParentHeight(enabled: boolean) {
   }, [enabled]);
 }
 
-function serviceLabel(i: number, windows: Availability["windows"], s: ReturnType<typeof strings>): string {
-  if (windows.length === 2) return i === 0 ? s.lunch : s.dinner;
-  if (windows.length === 1) return Number(windows[0]?.open.slice(0, 2)) < 17 ? s.lunch : s.dinner;
-  return s.service(i);
+/** Label of a mandatory field: an asterisk (read out by "required", so hidden from screen readers). */
+function Required() {
+  return (
+    <span aria-hidden="true" className="ms-0.5">
+      *
+    </span>
+  );
 }
 
 export function BookingForm({ slug, lang, embed, restaurant, today, initialDate, maxDate, siteKey }: Props) {
@@ -154,8 +158,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     const form = new FormData(e.currentTarget);
     const value = (k: string) => String(form.get(k) ?? "").trim();
     const next: Partial<Record<Field, string>> = {};
-    for (const k of ["firstName", "lastName", "phone", "email"] as const)
-      if (!value(k)) next[k] = s.errors.required;
+    for (const k of ["name", "email"] as const) if (!value(k)) next[k] = s.errors.required;
     if (value("email") && !/^\S+@\S+\.\S+$/.test(value("email"))) next.email = s.errors.email;
     if (!time) next.time = s.errors.required;
     setErrors(next);
@@ -170,8 +173,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          firstName: value("firstName"),
-          lastName: value("lastName"),
+          name: value("name"),
           phone: value("phone"),
           email: value("email"),
           note: value("note"),
@@ -258,18 +260,21 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
   }
 
   const windows = avail?.windows ?? [];
-  // Only the times that can still be booked, grouped by service (lunch, dinner…).
-  const services = windows.map((_, i) => ({
-    label: serviceLabel(i, windows, s),
-    slots: (avail?.slots ?? []).filter((x) => x.service === i && x.available),
+  // Only the times that can still be booked, under "Midi" and "Soir": how the restaurant splits its
+  // services is its own business, customers never see "Service 1, 2…".
+  const periods = (["lunch", "dinner"] as const).map((period) => ({
+    label: period === "lunch" ? s.lunch : s.dinner,
+    slots: (avail?.slots ?? []).filter((x) => x.available && periodOf(toMinutes(x.time)) === period),
   }));
-  const hasSlots = services.some((svc) => svc.slots.length > 0);
+  const hasSlots = periods.some((p) => p.slots.length > 0);
   const hoursLine = windows.length
     ? s.hoursLine(
-        windows.map(
-          (w, i) =>
-            `${serviceLabel(i, windows, s)} : ${formatTime(w.open, lang)}–${formatTime(w.close, lang)}`,
-        ),
+        hoursParts(windows).map((part) => {
+          const ranges = part.windows
+            .map((w) => `${formatTime(w.open, lang)}–${formatTime(w.close, lang)}`)
+            .join(lang === "ar" ? "، " : ", ");
+          return part.period ? `${part.period === "lunch" ? s.lunch : s.dinner} : ${ranges}` : ranges;
+        }),
         restaurant.lastSlotBeforeCloseMin,
       )
     : "";
@@ -307,6 +312,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         <div>
           <label className="resa-label" htmlFor={`${id}-date`}>
             {s.date}
+            <Required />
           </label>
           <input
             id={`${id}-date`}
@@ -323,10 +329,12 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         <div>
           <label className="resa-label" htmlFor={`${id}-party`}>
             {s.party}
+            <Required />
           </label>
           <select
             id={`${id}-party`}
             className="resa-input"
+            required
             value={party}
             disabled={!ready}
             onChange={(e) => setParty(e.target.value)}
@@ -343,11 +351,13 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
           <div>
             <label className="resa-label" htmlFor={`${id}-time`}>
               {s.time}
+              <Required />
             </label>
             <select
               id={`${id}-time`}
               name="time"
               className={`resa-input ${loading ? "opacity-60" : ""}`}
+              required
               value={time}
               disabled={!ready || !hasSlots}
               aria-busy={loading}
@@ -358,10 +368,10 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
               <option value="" disabled>
                 {s.chooseTime}
               </option>
-              {services.map((svc) =>
-                svc.slots.length ? (
-                  <optgroup key={svc.label} label={svc.label}>
-                    {svc.slots.map((slot) => (
+              {periods.map((group) =>
+                group.slots.length ? (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.slots.map((slot) => (
                       <option key={slot.time} value={slot.time}>
                         {formatTime(slot.time, lang)}
                       </option>
@@ -405,56 +415,25 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="resa-label" htmlFor={`${id}-firstName`}>
-                {s.firstName}
+              <label className="resa-label" htmlFor={`${id}-name`}>
+                {s.name}
+                <Required />
               </label>
               <input
-                id={`${id}-firstName`}
-                name="firstName"
+                id={`${id}-name`}
+                name="name"
                 className="resa-input"
-                autoComplete="given-name"
+                autoComplete="name"
                 required
-                maxLength={60}
-                {...aria("firstName")}
+                maxLength={100}
+                {...aria("name")}
               />
-              {err("firstName")}
-            </div>
-            <div>
-              <label className="resa-label" htmlFor={`${id}-lastName`}>
-                {s.lastName}
-              </label>
-              <input
-                id={`${id}-lastName`}
-                name="lastName"
-                className="resa-input"
-                autoComplete="family-name"
-                required
-                maxLength={60}
-                {...aria("lastName")}
-              />
-              {err("lastName")}
-            </div>
-            <div>
-              <label className="resa-label" htmlFor={`${id}-phone`}>
-                {s.phone}
-              </label>
-              <input
-                id={`${id}-phone`}
-                name="phone"
-                className="resa-input"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                dir="ltr"
-                required
-                maxLength={30}
-                {...aria("phone")}
-              />
-              {err("phone")}
+              {err("name")}
             </div>
             <div>
               <label className="resa-label" htmlFor={`${id}-email`}>
                 {s.email}
+                <Required />
               </label>
               <input
                 id={`${id}-email`}
@@ -470,19 +449,36 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
               />
               {err("email")}
             </div>
-          </div>
-
-          <div>
-            <label className="resa-label" htmlFor={`${id}-note`}>
-              {s.note}
-            </label>
-            <textarea
-              id={`${id}-note`}
-              name="note"
-              className="resa-input min-h-24"
-              maxLength={500}
-              placeholder={s.notePlaceholder}
-            />
+            <div>
+              <label className="resa-label" htmlFor={`${id}-phone`}>
+                {s.phone}
+              </label>
+              <input
+                id={`${id}-phone`}
+                name="phone"
+                className="resa-input"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                dir="ltr"
+                maxLength={30}
+                {...aria("phone")}
+              />
+              {err("phone")}
+            </div>
+            <div>
+              <label className="resa-label" htmlFor={`${id}-note`}>
+                {s.note}
+              </label>
+              <textarea
+                id={`${id}-note`}
+                name="note"
+                className="resa-input min-h-[4.5rem]"
+                rows={2}
+                maxLength={500}
+                placeholder={s.notePlaceholder}
+              />
+            </div>
           </div>
 
           {/* Honeypot: hidden from people and screen readers, bots tend to fill it. */}
@@ -500,6 +496,10 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
               {formError}
             </p>
           )}
+
+          <p className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+            {s.requiredNote}
+          </p>
 
           <button type="submit" className="resa-btn" disabled={sending}>
             {sending ? s.sending : s.submit}

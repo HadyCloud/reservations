@@ -2,8 +2,11 @@
 
 Online reservations for the restaurants whose websites we build. One platform, many restaurants:
 
-- **Booking form** (`/r/<slug>`): shown inside the restaurant's own website through a small code snippet (iframe
-  that sizes itself), or opened as a direct link (Instagram, Google, WhatsApp). French, English, Arabic (RTL).
+- **Booking form** (`/r/<slug>`), kept short: date, guests and time (a list), then *Prénom et nom* and *Email*
+  (the only mandatory contact fields, marked with *), phone number and note optional. The time list only ever says
+  **Midi** (before 16:00) and **Soir**: how a restaurant splits its services in the hours editor is its own business.
+  It is shown inside the restaurant's own website through a small code snippet (iframe that sizes itself), or
+  opened as a direct link (Instagram, Google, WhatsApp). French, English, Arabic (RTL).
 - **Restaurant space** (`/app/<slug>`, phone-first): online bookings land confirmed (or as requests to accept or refuse,
   if automatic confirmation is turned off), day-by-day planning with a calendar,
   filters (Tout · En attente · À venir · Terminées · Annulées), customer sheets, edits, phone bookings, settings.
@@ -42,7 +45,7 @@ Emails through each restaurant's Brevo account. No other service.
   at most 60 days ahead; online parties up to 10. All editable per restaurant in Réglages.
 - **Framing**: the form only displays on the restaurant's declared website (with or without `www`) and the extra
   addresses listed in its admin sheet. Every other page refuses to be framed.
-- **Anti-spam**: honeypot field, rate limits (per IP, max 3 upcoming online bookings per phone), optional Cloudflare
+- **Anti-spam**: honeypot field, rate limits (per IP, max 3 upcoming online bookings per phone number or email), optional Cloudflare
   Turnstile.
 - **After the visit** (admin → restaurant sheet → *Après la visite*): every day at 10:00 UTC (11:00 in Paris in
   winter), each customer of yesterday's confirmed bookings who left an email gets a thank-you email from the

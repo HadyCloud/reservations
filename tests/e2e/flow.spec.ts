@@ -115,9 +115,18 @@ test("admin → restaurant → booking from the website → restaurateur", async
 
   await test.step("a customer books from the restaurant's website", async () => {
     await form.locator('input[type="date"]').fill(TUESDAY);
+    // Customers see "Midi" and "Soir", never "Service 1, 2…".
+    await expect(form.locator('optgroup[label="Midi"]')).toHaveCount(1);
+    await expect(form.locator('optgroup[label="Soir"]')).toHaveCount(1);
+    await expect(form.getByText(/Service \d/)).toHaveCount(0);
     await form.getByLabel("Heure").selectOption("20:00");
-    await form.locator('input[name="firstName"]').fill("Camille");
-    await form.locator('input[name="lastName"]').fill("Martin");
+    // Only the name and the email are mandatory (the phone number and the note are optional).
+    await form.locator('button[type="submit"]').click();
+    await expect(form.getByText("Champ obligatoire.", { exact: true })).toHaveCount(2);
+    await expect(
+      form.locator("#" + (await form.locator('input[name="phone"]').getAttribute("id")) + "-err"),
+    ).toHaveCount(0);
+    await form.locator('input[name="name"]').fill("Camille Martin");
     await form.locator('input[name="phone"]').fill("06 11 22 33 44");
     await form.locator('input[name="email"]').fill("camille@example.com");
     await form.locator('textarea[name="note"]').fill("Anniversaire");
@@ -181,9 +190,8 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await form.getByText("Faire une autre réservation").click();
     await form.locator('input[type="date"]').fill(WEDNESDAY);
     await form.getByLabel("Heure").selectOption("13:00");
-    await form.locator('input[name="firstName"]').fill("Léa");
-    await form.locator('input[name="lastName"]').fill("Durand");
-    await form.locator('input[name="phone"]').fill("+33 7 55 44 33 22");
+    // No phone number this time: the name and the email are enough.
+    await form.locator('input[name="name"]').fill("Léa Durand");
     await form.locator('input[name="email"]').fill("lea@example.com");
     await form.locator('button[type="submit"]').click();
     await expectSent(form);
@@ -195,7 +203,13 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await row.getByRole("button", { name: "Confirmer le refus" }).click();
     await expect(row).toHaveCount(0);
     await resto.goto("/app/maison-l?f=cancelled&date=all");
-    await expect(resto.locator("li", { hasText: "Léa Durand" }).getByText("Refusée")).toBeVisible();
+    const declined = resto.locator("li", { hasText: "Léa Durand" });
+    await expect(declined.getByText("Refusée")).toBeVisible();
+    // Without a number, the list shows the email, and the booking has no call / SMS / WhatsApp button.
+    await expect(declined).toContainText("lea@example.com");
+    await declined.getByText("Léa Durand").click();
+    await expect(resto.getByText("lea@example.com").first()).toBeVisible();
+    await expect(resto.locator('a[href^="tel:"], a[href^="sms:"], a[href*="wa.me"]')).toHaveCount(0);
   });
 
   await test.step("a restaurateur only sees their own restaurant", async () => {

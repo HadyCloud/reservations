@@ -111,6 +111,8 @@ function parseStaffBooking(data: FormData): Parsed {
     lang: str(data, "lang") || "fr",
   });
   if (parsed.success) return { ok: true, data: parsed.data };
+  if (parsed.error.issues.some((i) => i.message === "contact"))
+    return { ok: false, state: fail("Indiquez au moins un téléphone ou un email.") };
   const field = String(parsed.error.issues[0]?.path[0] ?? "");
   const labels: Record<string, string> = {
     firstName: "le prénom",

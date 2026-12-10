@@ -1,5 +1,12 @@
 import { DEFAULT_SETTINGS } from "@/lib/settings";
-import { firstBookableDate, isBookableTime, isWithinBookingWindow, slotsForDate } from "@/lib/slots";
+import {
+  firstBookableDate,
+  hoursParts,
+  isBookableTime,
+  isWithinBookingWindow,
+  periodOf,
+  slotsForDate,
+} from "@/lib/slots";
 import { MAISON_HOURS } from "./d1-shim";
 
 const times = (date: string) => slotsForDate(date, MAISON_HOURS, DEFAULT_SETTINGS).map((s) => s.time);
@@ -93,5 +100,37 @@ describe("firstBookableDate", () => {
     expect(firstBookableDate(closedMonday, DEFAULT_SETTINGS, { date: "2026-12-06", minutes: 22 * 60 })).toBe(
       "2026-12-08",
     );
+  });
+});
+
+describe("what customers see: Midi and Soir only", () => {
+  const w = (open: string, close: string) => ({ open, close });
+
+  it("a time before 16:00 is lunch, from 16:00 on it is dinner", () => {
+    expect(periodOf(12 * 60)).toBe("lunch");
+    expect(periodOf(15 * 60 + 59)).toBe("lunch");
+    expect(periodOf(16 * 60)).toBe("dinner");
+    expect(periodOf(22 * 60)).toBe("dinner");
+  });
+
+  it("names lunch and dinner whatever the restaurant's services", () => {
+    expect(hoursParts([w("12:00", "15:00"), w("19:00", "23:00")])).toEqual([
+      { period: "lunch", windows: [w("12:00", "15:00")] },
+      { period: "dinner", windows: [w("19:00", "23:00")] },
+    ]);
+  });
+
+  it("merges services of the same period (no more 'Service 1, 2, 3')", () => {
+    const parts = hoursParts([w("19:00", "23:00"), w("11:30", "13:00"), w("13:30", "15:00")]);
+    expect(parts).toEqual([
+      { period: "lunch", windows: [w("11:30", "13:00"), w("13:30", "15:00")] },
+      { period: "dinner", windows: [w("19:00", "23:00")] },
+    ]);
+  });
+
+  it("gives no period to a continuous service, and counts a closing after midnight as dinner", () => {
+    expect(hoursParts([w("12:00", "23:00")])).toEqual([{ period: null, windows: [w("12:00", "23:00")] }]);
+    expect(hoursParts([w("19:00", "01:00")])[0]?.period).toBe("dinner");
+    expect(hoursParts([w("12:00", "16:00")])[0]?.period).toBe("lunch");
   });
 });

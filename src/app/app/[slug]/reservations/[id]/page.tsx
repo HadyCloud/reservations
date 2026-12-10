@@ -132,9 +132,11 @@ export default async function ReservationPage({ params, searchParams }: Props) {
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <a href={`tel:${r.phone}`} className={buttonClass("secondary", "justify-start")}>
-            📞 <span className="tabular-nums">{formatPhone(r.phone)}</span>
-          </a>
+          {r.phone && (
+            <a href={`tel:${r.phone}`} className={buttonClass("secondary", "justify-start")}>
+              📞 <span className="tabular-nums">{formatPhone(r.phone)}</span>
+            </a>
+          )}
           {r.email ? (
             <a href={`mailto:${r.email}`} className={buttonClass("secondary", "justify-start truncate")}>
               ✉️ <span className="truncate">{r.email}</span>
@@ -162,7 +164,9 @@ export default async function ReservationPage({ params, searchParams }: Props) {
               <p className="mt-2 text-xs text-stone-500">
                 {r.email && emailOn
                   ? "Le client reçoit automatiquement un email."
-                  : "Pensez à prévenir le client par SMS ou WhatsApp après votre réponse."}
+                  : r.phone
+                    ? "Pensez à prévenir le client par SMS ou WhatsApp après votre réponse."
+                    : "Le client n'a pas laissé de numéro : écrivez-lui par email."}
               </p>
             </>
           )}
@@ -201,7 +205,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
           )}
         </div>
 
-        {sms && (
+        {sms && r.phone && (
           <div className="rounded-xl bg-stone-50 p-3">
             <p className="text-sm font-semibold text-stone-800">
               Prévenir le client (gratuit, depuis votre téléphone)
@@ -235,7 +239,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
               d={{
                 firstName: r.first_name,
                 lastName: r.last_name,
-                phone: r.phone,
+                phone: r.phone ?? undefined,
                 email: r.email,
                 date: r.date,
                 time: fromMinutes(r.start_min),

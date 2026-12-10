@@ -173,3 +173,104 @@ describe("rateLimit", () => {
     expect(await rateLimit(db, "ip:2", 3, 60_000)).toBe(true);
   });
 });
+
+describe("customers without a phone number", () => {
+  const person = { firstName: "Camille", lastName: "Martin" };
+  const stored = async (db: D1Database, id: number) =>
+    db.prepare("SELECT phone, email, first_name FROM customers WHERE id = ?").bind(id).first<{
+      phone: string;
+      email: string | null;
+      first_name: string;
+    }>();
+
+  it("keeps one record per email and name", async () => {
+    const db = createTestDb();
+    const r = await insertRestaurant(db, "maison-l");
+    const first = await upsertCustomer(db, r, { ...person, phone: null, email: "Camille@Example.com" });
+    const again = await upsertCustomer(db, r, { ...person, phone: null, email: "camille@example.com" });
+    const sameNameOtherCase = await upsertCustomer(db, r, {
+      firstName: "CAMILLE",
+      lastName: "martin",
+      phone: null,
+      email: "camille@example.com",
+    });
+    expect(again).toBe(first);
+    expect(sameNameOtherCase).toBe(first);
+    // Someone else sharing the email address is not the same customer.
+    const other = await upsertCustomer(db, r, {
+      firstName: "Paul",
+      lastName: "Martin",
+      phone: null,
+      email: "camille@example.com",
+    });
+    expect(other).not.toBe(first);
+  });
+
+  it("refuses a customer with neither a number nor an email", async () => {
+    const db = createTestDb();
+    const r = await insertRestaurant(db, "maison-l");
+    await expect(upsertCustomer(db, r, { ...person, phone: null, email: "" })).rejects.toThrow();
+  });
+
+  it("gives the same person's earlier record the number they leave later", async () => {
+    const db = createTestDb();
+    const r = await insertRestaurant(db, "maison-l");
+    const first = await upsertCustomer(db, r, { ...person, phone: null, email: "camille@example.com" });
+    const later = await upsertCustomer(db, r, {
+      ...person,
+      phone: "+33611223344",
+      email: "camille@example.com",
+    });
+    expect(later).toBe(first);
+    expect((await stored(db, first))?.phone).toBe("+33611223344");
+  });
+
+  it("reuses the record of a customer known by number who books again without it", async () => {
+    const db = createTestDb();
+    const r = await insertRestaurant(db, "maison-l");
+    const first = await upsertCustomer(db, r, {
+      ...person,
+      phone: "+33611223344",
+      email: "camille@example.com",
+    });
+    const again = await upsertCustomer(db, r, { ...person, phone: null, email: "camille@example.com" });
+    expect(again).toBe(first);
+    expect((await stored(db, first))?.phone).toBe("+33611223344");
+  });
+
+  it("never exposes the stored key as a phone number", async () => {
+    const db = createTestDb();
+    const r = await insertRestaurant(db, "maison-l");
+    const customerId = await upsertCustomer(db, r, { ...person, phone: null, email: "camille@example.com" });
+    expect((await stored(db, customerId))?.phone.startsWith("email:")).toBe(true);
+    const id = await insertReservationIfRoom(
+      db,
+      {
+        restaurantId: r,
+        customerId,
+        date: DAY,
+        startMin: 20 * 60,
+        durationMin: 90,
+        partySize: 2,
+        note: "",
+        lang: "fr",
+        status: "confirmed",
+        source: "web",
+      },
+      80,
+    );
+    expect((await getReservation(db, r, id ?? 0))?.phone).toBeNull();
+    const now = { date: DAY, minutes: 600 };
+    const list = await listReservations(db, { restaurantId: r, date: DAY, filter: "all", search: "", now });
+    expect(list.map((x) => x.phone)).toEqual([null]);
+    // Digits of the email address are not taken for a phone number.
+    const digits = await listReservations(db, {
+      restaurantId: r,
+      date: DAY,
+      filter: "all",
+      search: "example",
+      now,
+    });
+    expect(digits).toHaveLength(0);
+  });
+});

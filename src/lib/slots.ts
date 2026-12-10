@@ -35,6 +35,33 @@ export function slotsForDate(date: string, hours: WeekHours, settings: Settings)
   return slots.sort((a, b) => a.min - b.min);
 }
 
+/** Customers only ever see two moments of the day: before 16:00 is "Midi", from 16:00 on "Soir". */
+export type Period = "lunch" | "dinner";
+const EVENING_FROM_MIN = 16 * 60;
+
+export function periodOf(min: number): Period {
+  return min < EVENING_FROM_MIN ? "lunch" : "dinner";
+}
+
+export type HoursPart = { period: Period | null; windows: ServiceWindow[] };
+
+/**
+ * Opening hours as the customer reads them: one part per period, however the restaurant split its services
+ * (11h30–13h and 13h30–15h are both "Midi"). A service that runs across 16:00 (continuous service) has no
+ * period: it is shown as plain hours.
+ */
+export function hoursParts(windows: ServiceWindow[]): HoursPart[] {
+  const parts: HoursPart[] = [];
+  for (const w of [...windows].sort((a, b) => toMinutes(a.open) - toMinutes(b.open))) {
+    const open = toMinutes(w.open);
+    const period = open < EVENING_FROM_MIN && closeMinutes(w) > EVENING_FROM_MIN ? null : periodOf(open);
+    const last = parts[parts.length - 1];
+    if (last && period !== null && last.period === period) last.windows.push(w);
+    else parts.push({ period, windows: [w] });
+  }
+  return parts;
+}
+
 /** Is this time bookable for this date (part of the generated slots)? */
 export function isBookableTime(date: string, min: number, hours: WeekHours, settings: Settings): boolean {
   return slotsForDate(date, hours, settings).some((s) => s.min === min);

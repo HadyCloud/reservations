@@ -4,10 +4,10 @@ import type { Lang } from "./validation";
 export const t = {
   fr: {
     title: "Réserver une table",
-    firstName: "Prénom",
-    lastName: "Nom",
-    phone: "Téléphone",
+    name: "Prénom et nom",
+    phone: "Téléphone (facultatif)",
     email: "Email",
+    requiredNote: "* Champs obligatoires",
     date: "Date",
     party: "Nombre de personnes",
     person: "personne",
@@ -19,7 +19,6 @@ export const t = {
     notePlaceholder: "Demandes spéciales, anniversaire, allergies…",
     lunch: "Midi",
     dinner: "Soir",
-    service: (i: number) => `Service ${i + 1}`,
     hoursLine: (parts: string[], lastSlot: number) =>
       `${parts.join(" · ")}. Dernière réservation ${lastSlot >= 60 ? `${lastSlot / 60}h` : `${lastSlot} min`} avant la fermeture.`,
     closedDay: "Le restaurant est fermé ce jour-là. Choisissez une autre date.",
@@ -100,10 +99,10 @@ export const t = {
   },
   en: {
     title: "Book a table",
-    firstName: "First name",
-    lastName: "Last name",
-    phone: "Phone",
+    name: "Full name",
+    phone: "Phone (optional)",
     email: "Email",
+    requiredNote: "* Required fields",
     date: "Date",
     party: "Number of guests",
     person: "guest",
@@ -115,7 +114,6 @@ export const t = {
     notePlaceholder: "Special requests, birthdays, allergies…",
     lunch: "Lunch",
     dinner: "Dinner",
-    service: (i: number) => `Service ${i + 1}`,
     hoursLine: (parts: string[], lastSlot: number) =>
       `${parts.join(" · ")}. Last booking ${lastSlot >= 60 ? `${lastSlot / 60}h` : `${lastSlot} min`} before closing.`,
     closedDay: "The restaurant is closed that day. Please pick another date.",
@@ -192,10 +190,10 @@ export const t = {
   },
   ar: {
     title: "احجز طاولة",
-    firstName: "الاسم",
-    lastName: "اسم العائلة",
-    phone: "الهاتف",
+    name: "الاسم الكامل",
+    phone: "الهاتف (اختياري)",
     email: "البريد الإلكتروني",
+    requiredNote: "* حقول إلزامية",
     date: "التاريخ",
     party: "عدد الأشخاص",
     person: "شخص",
@@ -207,7 +205,6 @@ export const t = {
     notePlaceholder: "طلبات خاصة، أعياد ميلاد، حساسية…",
     lunch: "الغداء",
     dinner: "العشاء",
-    service: (i: number) => `الخدمة ${i + 1}`,
     hoursLine: (parts: string[], lastSlot: number) =>
       `${parts.join(" · ")}. آخر حجز قبل الإغلاق بـ ${lastSlot >= 60 ? `${lastSlot / 60} ساعة` : `${lastSlot} دقيقة`}.`,
     closedDay: "المطعم مغلق في هذا اليوم. يرجى اختيار تاريخ آخر.",
