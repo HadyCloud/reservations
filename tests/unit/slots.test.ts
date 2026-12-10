@@ -4,6 +4,7 @@ import {
   hoursParts,
   isBookableTime,
   isWithinBookingWindow,
+  openingHoursLine,
   periodOf,
   slotsForDate,
 } from "@/lib/slots";
@@ -115,22 +116,47 @@ describe("what customers see: Midi and Soir only", () => {
 
   it("names lunch and dinner whatever the restaurant's services", () => {
     expect(hoursParts([w("12:00", "15:00"), w("19:00", "23:00")])).toEqual([
-      { period: "lunch", windows: [w("12:00", "15:00")] },
-      { period: "dinner", windows: [w("19:00", "23:00")] },
+      { period: "lunch", open: "12:00", close: "15:00" },
+      { period: "dinner", open: "19:00", close: "23:00" },
     ]);
   });
 
-  it("merges services of the same period (no more 'Service 1, 2, 3')", () => {
-    const parts = hoursParts([w("19:00", "23:00"), w("11:30", "13:00"), w("13:30", "15:00")]);
-    expect(parts).toEqual([
-      { period: "lunch", windows: [w("11:30", "13:00"), w("13:30", "15:00")] },
-      { period: "dinner", windows: [w("19:00", "23:00")] },
+  it("shows one span per period, never the services' split", () => {
+    // Two dinner services back to back read as one evening.
+    expect(hoursParts([w("12:00", "15:00"), w("19:00", "21:00"), w("21:00", "23:00")])).toEqual([
+      { period: "lunch", open: "12:00", close: "15:00" },
+      { period: "dinner", open: "19:00", close: "23:00" },
+    ]);
+    // A break between two lunch services is not shown either: the time list only offers bookable times.
+    expect(hoursParts([w("19:00", "23:00"), w("11:30", "13:00"), w("13:30", "15:00")])).toEqual([
+      { period: "lunch", open: "11:30", close: "15:00" },
+      { period: "dinner", open: "19:00", close: "23:00" },
+    ]);
+    // The span ends at the latest closing, after midnight included.
+    expect(hoursParts([w("19:00", "23:00"), w("20:00", "22:00")])).toEqual([
+      { period: "dinner", open: "19:00", close: "23:00" },
+    ]);
+    expect(hoursParts([w("19:00", "22:00"), w("22:00", "01:00")])).toEqual([
+      { period: "dinner", open: "19:00", close: "01:00" },
     ]);
   });
 
   it("gives no period to a continuous service, and counts a closing after midnight as dinner", () => {
-    expect(hoursParts([w("12:00", "23:00")])).toEqual([{ period: null, windows: [w("12:00", "23:00")] }]);
+    expect(hoursParts([w("12:00", "23:00")])).toEqual([{ period: null, open: "12:00", close: "23:00" }]);
     expect(hoursParts([w("19:00", "01:00")])[0]?.period).toBe("dinner");
     expect(hoursParts([w("12:00", "16:00")])[0]?.period).toBe("lunch");
+  });
+
+  it("writes the hours line the customer reads", () => {
+    const maisonL = [w("12:00", "15:00"), w("19:00", "21:00"), w("21:00", "23:00")];
+    expect(openingHoursLine(maisonL, "fr", 60)).toBe(
+      "Midi : 12h–15h · Soir : 19h–23h. Dernière réservation 1h avant la fermeture.",
+    );
+    expect(openingHoursLine(maisonL, "en", 60)).toBe(
+      "Lunch : 12:00–15:00 · Dinner : 19:00–23:00. Last booking 1h before closing.",
+    );
+    expect(openingHoursLine([w("12:00", "23:00")], "fr", 30)).toBe(
+      "12h–23h. Dernière réservation 30 min avant la fermeture.",
+    );
   });
 });

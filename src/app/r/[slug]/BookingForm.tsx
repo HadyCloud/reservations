@@ -2,7 +2,7 @@
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { strings } from "@/lib/i18n";
-import { hoursParts, periodOf } from "@/lib/slots";
+import { openingHoursLine, periodOf } from "@/lib/slots";
 import { formatTime, toMinutes } from "@/lib/time";
 import type { Lang } from "@/lib/validation";
 
@@ -267,17 +267,8 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     slots: (avail?.slots ?? []).filter((x) => x.available && periodOf(toMinutes(x.time)) === period),
   }));
   const hasSlots = periods.some((p) => p.slots.length > 0);
-  const hoursLine = windows.length
-    ? s.hoursLine(
-        hoursParts(windows).map((part) => {
-          const ranges = part.windows
-            .map((w) => `${formatTime(w.open, lang)}–${formatTime(w.close, lang)}`)
-            .join(lang === "ar" ? "، " : ", ");
-          return part.period ? `${part.period === "lunch" ? s.lunch : s.dinner} : ${ranges}` : ranges;
-        }),
-        restaurant.lastSlotBeforeCloseMin,
-      )
-    : "";
+  // One span per period too: "Soir : 19h–23h", never the services' own split.
+  const hoursLine = windows.length ? openingHoursLine(windows, lang, restaurant.lastSlotBeforeCloseMin) : "";
   // One short line under the date / guests / time row explains why no time can be picked.
   const timeStatus = !date
     ? s.pickDate

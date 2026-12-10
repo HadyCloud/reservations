@@ -119,12 +119,15 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(form.locator('optgroup[label="Midi"]')).toHaveCount(1);
     await expect(form.locator('optgroup[label="Soir"]')).toHaveCount(1);
     await expect(form.getByText(/Service \d/)).toHaveCount(0);
+    await expect(
+      form.getByText("Midi : 12h–15h · Soir : 19h–23h. Dernière réservation 1h avant la fermeture."),
+    ).toBeVisible();
     await form.getByLabel("Heure").selectOption("20:00");
     // Only the name and the email are mandatory (the phone number and the note are optional).
     await form.locator('button[type="submit"]').click();
     await expect(form.getByText("Champ obligatoire.", { exact: true })).toHaveCount(2);
     await expect(
-      form.locator("#" + (await form.locator('input[name="phone"]').getAttribute("id")) + "-err"),
+      form.locator(`#${await form.locator('input[name="phone"]').getAttribute("id")}-err`),
     ).toHaveCount(0);
     await form.locator('input[name="name"]').fill("Camille Martin");
     await form.locator('input[name="phone"]').fill("06 11 22 33 44");

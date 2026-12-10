@@ -1,5 +1,7 @@
+import { strings } from "./i18n";
 import type { ServiceWindow, Settings, WeekHours } from "./settings";
-import { addDays, fromMinutes, toMinutes, weekdayOf } from "./time";
+import { addDays, formatTime, fromMinutes, toMinutes, weekdayOf } from "./time";
+import type { Lang } from "./validation";
 
 export type Slot = {
   /** Minutes since midnight. */
@@ -43,23 +45,41 @@ export function periodOf(min: number): Period {
   return min < EVENING_FROM_MIN ? "lunch" : "dinner";
 }
 
-export type HoursPart = { period: Period | null; windows: ServiceWindow[] };
+/** One period of the day as customers see it, from its first opening to its last closing. */
+export type HoursPart = { period: Period | null; open: string; close: string };
 
 /**
- * Opening hours as the customer reads them: one part per period, however the restaurant split its services
- * (11h30–13h and 13h30–15h are both "Midi"). A service that runs across 16:00 (continuous service) has no
- * period: it is shown as plain hours.
+ * Opening hours as the customer reads them: a single span per period, however the restaurant split its
+ * services (19h–21h and 21h–23h read "Soir : 19h–23h"; the time list only offers bookable times anyway).
+ * A service that runs across 16:00 (continuous service) has no period: it is shown as plain hours.
  */
 export function hoursParts(windows: ServiceWindow[]): HoursPart[] {
-  const parts: HoursPart[] = [];
+  const parts: (HoursPart & { end: number })[] = [];
   for (const w of [...windows].sort((a, b) => toMinutes(a.open) - toMinutes(b.open))) {
     const open = toMinutes(w.open);
-    const period = open < EVENING_FROM_MIN && closeMinutes(w) > EVENING_FROM_MIN ? null : periodOf(open);
-    const last = parts[parts.length - 1];
-    if (last && period !== null && last.period === period) last.windows.push(w);
-    else parts.push({ period, windows: [w] });
+    const end = closeMinutes(w);
+    const period = open < EVENING_FROM_MIN && end > EVENING_FROM_MIN ? null : periodOf(open);
+    const same = period === null ? undefined : parts.find((p) => p.period === period);
+    if (!same) parts.push({ period, open: w.open, close: w.close, end });
+    else if (end > same.end) Object.assign(same, { close: w.close, end });
   }
-  return parts;
+  return parts.map(({ period, open, close }) => ({ period, open, close }));
+}
+
+/** The line under the time list: "Midi : 12h–15h · Soir : 19h–23h. Dernière réservation 1h avant la fermeture." */
+export function openingHoursLine(
+  windows: ServiceWindow[],
+  lang: Lang,
+  lastSlotBeforeCloseMin: number,
+): string {
+  const s = strings(lang);
+  return s.hoursLine(
+    hoursParts(windows).map((part) => {
+      const range = `${formatTime(part.open, lang)}–${formatTime(part.close, lang)}`;
+      return part.period ? `${part.period === "lunch" ? s.lunch : s.dinner} : ${range}` : range;
+    }),
+    lastSlotBeforeCloseMin,
+  );
 }
 
 /** Is this time bookable for this date (part of the generated slots)? */
