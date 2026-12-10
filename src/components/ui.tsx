@@ -1,6 +1,10 @@
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-/** Small design system for the dashboard (server-safe: no hooks). */
+/**
+ * Small design system for the dashboard (server-safe: no hooks). Colours are the "Bordeaux & crème" tokens
+ * of globals.css (canvas, surface, ink, brand…), which switch to their dark values with the device.
+ */
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
@@ -9,7 +13,7 @@ export function cx(...classes: (string | false | null | undefined)[]): string {
 export function Card({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cx("rounded-2xl border border-stone-200 bg-white p-4 shadow-xs sm:p-6", className)}
+      className={cx("rounded-[1.25rem] border border-line bg-surface p-4 shadow-card sm:p-6", className)}
       {...props}
     />
   );
@@ -17,26 +21,31 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
 
 export function PageTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <h1 className="text-2xl font-bold tracking-tight text-stone-900">{children}</h1>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
+        {children}
+      </h1>
       {aside}
     </div>
   );
 }
 
 const buttonStyles = {
-  primary: "bg-stone-900 text-white hover:bg-stone-800",
-  accent: "bg-emerald-700 text-white hover:bg-emerald-800",
-  secondary: "border border-stone-300 bg-white text-stone-900 hover:bg-stone-50",
-  danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
-  ghost: "text-stone-700 hover:bg-stone-100",
+  primary:
+    "bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.2),0_8px_18px_-10px_var(--brand)] hover:bg-brand-strong",
+  accent:
+    "bg-ok-strong text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.2)] hover:brightness-110",
+  secondary:
+    "border border-line bg-surface text-ink shadow-[0_1px_2px_rgb(34_26_30/0.06)] hover:border-line-strong hover:bg-surface-2",
+  danger: "border border-bad-line bg-surface text-bad-ink hover:bg-bad-soft",
+  ghost: "text-ink-2 hover:bg-surface-3",
 } as const;
 export type ButtonVariant = keyof typeof buttonStyles;
 
 export function buttonClass(variant: ButtonVariant = "primary", className?: string): string {
   return cx(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 disabled:cursor-progress disabled:opacity-60",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-[background-color,border-color,filter,transform] duration-150 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0",
+    "disabled:cursor-progress disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0",
     buttonStyles[variant],
     className,
   );
@@ -44,11 +53,11 @@ export function buttonClass(variant: ButtonVariant = "primary", className?: stri
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
   // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is passed by callers
-  return <label className={cx("mb-1 block text-sm font-semibold text-stone-800", className)} {...props} />;
+  return <label className={cx("mb-1.5 block text-sm font-semibold text-ink", className)} {...props} />;
 }
 
 export const inputClass =
-  "block w-full min-h-11 rounded-xl border border-stone-300 bg-white px-3 py-2 text-[0.95rem] text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900";
+  "block w-full min-h-11 rounded-xl border border-line-strong bg-surface px-3 py-2 text-[0.95rem] text-ink placeholder:text-muted shadow-[inset_0_1px_2px_rgb(34_26_30/0.05)] transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none";
 
 export function Field({
   label,
@@ -61,7 +70,7 @@ export function Field({
     <div className={className}>
       <Label htmlFor={input.id ?? name}>{label}</Label>
       <input id={input.id ?? name} name={name} className={inputClass} {...input} />
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
@@ -77,7 +86,7 @@ export function TextArea({
     <div className={className}>
       <Label htmlFor={props.id ?? name}>{label}</Label>
       <textarea id={props.id ?? name} name={name} className={cx(inputClass, "min-h-24")} {...props} />
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
@@ -100,13 +109,13 @@ export function SelectField({
 }
 
 const badgeStyles = {
-  pending: "bg-amber-100 text-amber-900 ring-amber-300",
-  confirmed: "bg-emerald-100 text-emerald-900 ring-emerald-300",
-  completed: "bg-stone-100 text-stone-700 ring-stone-300",
-  declined: "bg-red-50 text-red-800 ring-red-200",
-  cancelled: "bg-red-50 text-red-800 ring-red-200",
-  no_show: "bg-stone-800 text-white ring-stone-800",
-  neutral: "bg-stone-100 text-stone-700 ring-stone-200",
+  pending: "bg-warn-soft text-warn-ink ring-warn-line",
+  confirmed: "bg-ok-soft text-ok-ink ring-ok-line",
+  completed: "bg-done-soft text-done-ink ring-line",
+  declined: "bg-bad-soft text-bad-ink ring-bad-line",
+  cancelled: "bg-bad-soft text-bad-ink ring-bad-line",
+  no_show: "bg-ink text-canvas ring-ink",
+  neutral: "bg-surface-3 text-ink-2 ring-line",
 } as const;
 
 export function Badge({
@@ -119,14 +128,22 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
         badgeStyles[tone],
       )}
     >
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current opacity-80" />
       {children}
     </span>
   );
 }
+
+const noticeStyles = {
+  info: { box: "border-line bg-surface-2 text-ink-2", Icon: Info },
+  error: { box: "border-bad-line bg-bad-soft text-bad-ink", Icon: CircleX },
+  ok: { box: "border-ok-line bg-ok-soft text-ok-ink", Icon: CircleCheck },
+  warn: { box: "border-warn-line bg-warn-soft text-warn-ink", Icon: TriangleAlert },
+} as const;
 
 export function Notice({
   tone = "info",
@@ -135,18 +152,14 @@ export function Notice({
   tone?: "info" | "error" | "ok" | "warn";
   children: ReactNode;
 }) {
-  const styles = {
-    info: "border-stone-200 bg-stone-50 text-stone-800",
-    error: "border-red-200 bg-red-50 text-red-800",
-    ok: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    warn: "border-amber-200 bg-amber-50 text-amber-900",
-  };
+  const { box, Icon } = noticeStyles[tone];
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cx("rounded-xl border px-3 py-2 text-sm", styles[tone])}
+      className={cx("flex gap-2.5 rounded-xl border px-3 py-2.5 text-sm", box)}
     >
-      {children}
+      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

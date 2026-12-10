@@ -1,3 +1,14 @@
+import {
+  CalendarDays,
+  CalendarX2,
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  Plus,
+  Search,
+  Sun,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Calendar } from "@/components/Calendar";
@@ -6,6 +17,7 @@ import { requireRestaurant } from "@/lib/auth";
 import { db } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
 import { busyDays, listReservations, type ReservationWithCustomer, summarizeDay } from "@/lib/repo";
+import { periodOf } from "@/lib/slots";
 import {
   displayStatus,
   FILTER_LABELS,
@@ -15,7 +27,7 @@ import {
   matchesFilter,
   STATUS_LABELS,
 } from "@/lib/status";
-import { addDays, formatDate, formatTime, isDate, zonedNow } from "@/lib/time";
+import { addDays, formatDate, formatTime, isDate, toMinutes, zonedNow } from "@/lib/time";
 import { changeStatusAction } from "./actions";
 import { PendingButtons } from "./StatusButtons";
 
@@ -90,17 +102,17 @@ export default async function DayPage({ params, searchParams }: Props) {
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           {allDates ? (
-            <h1 className="mr-auto text-2xl font-bold tracking-tight text-stone-900">
+            <h1 className="mr-auto font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
               {search ? `Recherche : « ${search} »` : "Toutes les dates"}
             </h1>
           ) : (
             <>
-              <h1 className="basis-full text-2xl font-bold tracking-tight text-stone-900 first-letter:uppercase sm:mr-auto sm:basis-auto">
+              <h1 className="basis-full font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink first-letter:uppercase sm:mr-auto sm:basis-auto sm:text-3xl">
                 {formatDate(date, "fr", {
                   year: date.slice(0, 4) === now.date.slice(0, 4) ? undefined : "numeric",
                 })}
                 {date === now.date && (
-                  <span className="ml-2 align-middle text-sm font-semibold text-emerald-700">
+                  <span className="ml-2.5 inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 align-middle font-ui text-xs font-semibold tracking-normal text-brand-ink">
                     Aujourd&apos;hui
                   </span>
                 )}
@@ -110,7 +122,7 @@ export default async function DayPage({ params, searchParams }: Props) {
                 className={buttonClass("secondary", "px-3")}
                 aria-label="Jour précédent"
               >
-                ←
+                <ChevronLeft aria-hidden="true" />
               </Link>
               {date !== now.date && (
                 <Link href={href({ date: now.date })} className={buttonClass("secondary")}>
@@ -122,7 +134,7 @@ export default async function DayPage({ params, searchParams }: Props) {
                 className={buttonClass("secondary", "px-3")}
                 aria-label="Jour suivant"
               >
-                →
+                <ChevronRight aria-hidden="true" />
               </Link>
             </>
           )}
@@ -133,13 +145,19 @@ export default async function DayPage({ params, searchParams }: Props) {
             <label htmlFor="q" className="sr-only">
               Rechercher un client
             </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={search}
-              placeholder="Rechercher un nom ou un téléphone"
-              className={inputClass}
-            />
+            <div className="relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+              />
+              <input
+                id="q"
+                name="q"
+                defaultValue={search}
+                placeholder="Rechercher un nom ou un téléphone"
+                className={cx(inputClass, "pl-9")}
+              />
+            </div>
             <button type="submit" className={buttonClass("secondary")}>
               Rechercher
             </button>
@@ -150,24 +168,34 @@ export default async function DayPage({ params, searchParams }: Props) {
           <div className="grid gap-3 sm:grid-cols-2">
             {services.map((s) => {
               const ratio = s.peak / restaurant.capacity;
+              const PeriodIcon = periodOf(toMinutes(s.open)) === "lunch" ? Sun : Moon;
               return (
                 <Card key={s.label} className="p-4!">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-sm font-semibold text-stone-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-ink-2">
+                      <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-brand-ink">
+                        <PeriodIcon aria-hidden="true" className="size-4" />
+                      </span>
                       {s.label} · {formatTime(s.open, "fr")}–{formatTime(s.close, "fr")}
                     </p>
-                    <p className="text-sm text-stone-500">{s.covers} couverts réservés</p>
+                    <p className="text-sm text-muted">{s.covers} couverts réservés</p>
                   </div>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-stone-900">
+                  <p className="mt-2 text-[1.75rem] leading-none font-bold tracking-tight tabular-nums text-ink">
                     {s.peak}
-                    <span className="text-base font-semibold text-stone-500">/{restaurant.capacity}</span>
-                    <span className="ml-2 text-xs font-semibold text-stone-500">au plus fort</span>
+                    <span className="text-base font-semibold text-muted">/{restaurant.capacity}</span>
+                    <span className="ml-2 text-xs font-semibold tracking-normal text-muted">
+                      au plus fort
+                    </span>
                   </p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden="true">
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
                     <div
                       className={cx(
-                        "h-full rounded-full",
-                        ratio >= 1 ? "bg-red-600" : ratio >= 0.8 ? "bg-amber-500" : "bg-emerald-600",
+                        "h-full rounded-full bg-linear-to-r",
+                        ratio >= 1
+                          ? "from-bad/70 to-bad"
+                          : ratio >= 0.8
+                            ? "from-warn/70 to-warn"
+                            : "from-ok/70 to-ok",
                       )}
                       style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
                     />
@@ -178,26 +206,29 @@ export default async function DayPage({ params, searchParams }: Props) {
           </div>
         )}
         {!allDates && services.length === 0 && (
-          <p className="text-sm text-stone-600">Restaurant fermé ce jour-là (d&apos;après les horaires).</p>
+          <p className="text-sm text-muted">Restaurant fermé ce jour-là (d&apos;après les horaires).</p>
         )}
 
-        <nav aria-label="Filtrer les réservations" className="-mx-1 flex gap-1 overflow-x-auto">
+        <nav aria-label="Filtrer les réservations" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5">
           {FILTERS.map((f) => (
             <Link
               key={f}
               href={href({ f, q: search || undefined })}
               aria-current={filter === f ? "true" : undefined}
               className={cx(
-                "whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold",
+                "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors",
                 filter === f
-                  ? "bg-stone-900 text-white"
-                  : "bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50",
+                  ? "bg-brand text-on-brand shadow-[0_1px_2px_rgb(0_0_0/0.2),0_6px_14px_-8px_var(--brand)]"
+                  : "bg-surface text-ink-2 ring-1 ring-line ring-inset hover:bg-surface-2",
               )}
             >
               {FILTER_LABELS[f]}
               {!allDates && (
                 <span
-                  className={cx("ml-1.5 tabular-nums", filter === f ? "text-stone-300" : "text-stone-500")}
+                  className={cx(
+                    "min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums",
+                    filter === f ? "bg-white/20 text-on-brand" : "bg-surface-3 text-muted",
+                  )}
                 >
                   {counts[f]}
                 </span>
@@ -208,8 +239,16 @@ export default async function DayPage({ params, searchParams }: Props) {
 
         <ReservationList rows={visible} groupByDate={allDates} slug={slug} now={now} />
 
-        <details className="lg:hidden">
-          <summary className="cursor-pointer text-sm font-semibold text-stone-700">Calendrier</summary>
+        <details className="group lg:hidden">
+          <summary
+            className={buttonClass(
+              "secondary",
+              "w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+            )}
+          >
+            <CalendarDays aria-hidden="true" />
+            Calendrier
+          </summary>
           <Card className="mt-2">{calendar}</Card>
         </details>
       </div>
@@ -221,7 +260,8 @@ export default async function DayPage({ params, searchParams }: Props) {
             Toutes les réservations à venir
           </Link>
           <Link href={`${base}/new${allDates ? "" : `?date=${date}`}`} className={buttonClass("primary")}>
-            + Ajouter une réservation
+            <Plus aria-hidden="true" />
+            Ajouter une réservation
           </Link>
         </div>
       </aside>
@@ -242,8 +282,11 @@ function ReservationList({
 }) {
   if (!rows.length) {
     return (
-      <Card>
-        <p className="text-center text-sm text-stone-600">Aucune réservation ici.</p>
+      <Card className="flex flex-col items-center gap-3 py-10!">
+        <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand-ink">
+          <CalendarX2 aria-hidden="true" className="size-6" />
+        </span>
+        <p className="text-center text-sm text-muted">Aucune réservation ici.</p>
       </Card>
     );
   }
@@ -257,40 +300,45 @@ function ReservationList({
       {[...groups].map(([day, list]) => (
         <section key={day || "day"} aria-label={day ? formatDate(day, "fr") : undefined}>
           {day && (
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-stone-600 first-letter:uppercase">
-              <Link href={`/app/${slug}?date=${day}`} className="hover:underline">
+            <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.12em] text-muted first-letter:uppercase">
+              <Link href={`/app/${slug}?date=${day}`} className="hover:text-brand-ink hover:underline">
                 {formatDate(day, "fr")}
               </Link>
             </h2>
           )}
-          <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+          <ul className="divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-surface shadow-card">
             {list.map((r) => {
               const status = displayStatus(r, now);
               return (
                 <li
                   key={r.id}
                   className={cx(
-                    "flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:p-4",
-                    status === "pending" && "bg-amber-50/60",
+                    "flex flex-wrap items-center gap-x-4 gap-y-2 p-3 transition-colors sm:p-4",
+                    status === "pending"
+                      ? "bg-warn-soft/60 shadow-[inset_3px_0_0_var(--warn)]"
+                      : "hover:bg-surface-2",
                   )}
                 >
                   <Link
                     href={`/app/${slug}/reservations/${r.id}`}
-                    className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-0 sm:gap-4"
+                    className="flex min-w-0 basis-full items-center gap-3 rounded-lg sm:flex-1 sm:basis-0 sm:gap-4"
                   >
-                    <span className="w-14 shrink-0 text-lg font-bold tabular-nums text-stone-900">
+                    <span className="w-14 shrink-0 text-lg font-bold tabular-nums text-brand-ink">
                       {formatTime(r.start_min, "fr")}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="truncate font-semibold text-stone-900">
+                        <span className="truncate font-semibold text-ink">
                           {r.first_name} {r.last_name}
                         </span>
-                        <span className="text-sm font-semibold text-stone-600">{r.party_size} pers.</span>
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-muted">
+                          <Users aria-hidden="true" className="size-3.5" />
+                          {r.party_size} pers.
+                        </span>
                         <Badge tone={status}>{STATUS_LABELS[status]}</Badge>
                         {r.source === "phone" && <Badge>Tél.</Badge>}
                       </span>
-                      <span className="mt-0.5 block truncate text-sm text-stone-500">
+                      <span className="mt-0.5 block truncate text-sm text-muted">
                         {r.phone ? formatPhone(r.phone) : r.email}
                         {r.note && <span className="italic"> · « {r.note} »</span>}
                       </span>

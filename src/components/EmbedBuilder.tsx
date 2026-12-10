@@ -100,7 +100,7 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
                 type="color"
                 value={look[k]}
                 onChange={(e) => set(k, e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-xl border border-stone-300 bg-white p-1"
+                className="h-11 w-full cursor-pointer rounded-xl border border-line-strong bg-surface p-1"
               />
             </div>
           ))}
@@ -157,12 +157,12 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
               {copied === "html" ? "Copié ✓" : "Copier"}
             </button>
           </div>
-          <pre className="overflow-x-auto rounded-xl bg-stone-900 p-3 text-xs leading-relaxed text-stone-100">
+          <pre className="overflow-x-auto rounded-xl bg-[#1a1215] p-3 text-xs leading-relaxed text-[#f3e9ed] ring-1 ring-white/5">
             {html}
           </pre>
         </div>
         <details>
-          <summary className="cursor-pointer text-sm font-semibold text-stone-800">
+          <summary className="cursor-pointer text-sm font-semibold text-ink">
             Version composant React / Next.js
           </summary>
           <div className="mt-2 mb-1 flex justify-end">
@@ -174,7 +174,7 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
               {copied === "react" ? "Copié ✓" : "Copier"}
             </button>
           </div>
-          <pre className="max-h-80 overflow-auto rounded-xl bg-stone-900 p-3 text-xs leading-relaxed text-stone-100">
+          <pre className="max-h-80 overflow-auto rounded-xl bg-[#1a1215] p-3 text-xs leading-relaxed text-[#f3e9ed] ring-1 ring-white/5">
             {react}
           </pre>
         </details>
@@ -196,7 +196,7 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
       </div>
       <div>
         <Label>Aperçu</Label>
-        <div className="overflow-hidden rounded-2xl border border-stone-200" style={{ background: look.bg }}>
+        <div className="overflow-hidden rounded-2xl border border-line" style={{ background: look.bg }}>
           <iframe
             title="Aperçu du formulaire"
             src={src.replace("lang=auto", "lang=fr")}

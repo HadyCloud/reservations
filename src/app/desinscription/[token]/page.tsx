@@ -49,24 +49,24 @@ export default async function UnsubscribePage({ params, searchParams }: Props) {
     <main
       lang={lang}
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className="grid min-h-dvh place-items-center bg-stone-100 px-4 py-10"
+      className="app-shell grid place-items-center px-4 py-10"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
+      <div className="w-full max-w-sm rounded-[1.75rem] border border-line bg-surface p-7 text-center shadow-card">
         {restaurant && (
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-stone-600">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-muted">
             {restaurant.name}
           </p>
         )}
         {!valid ? (
-          <p className="text-stone-700">{s.invalid}</p>
+          <p className="text-ink-2">{s.invalid}</p>
         ) : sp.done ? (
-          <p className="text-lg font-semibold text-stone-900" role="status">
+          <p className="text-lg font-semibold text-ink" role="status">
             {s.done}
           </p>
         ) : (
           <>
-            <h1 className="text-xl font-bold text-stone-900">{s.title}</h1>
-            <p className="mt-2 text-sm text-stone-600">{s.text}</p>
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{s.title}</h1>
+            <p className="mt-2 text-sm text-muted">{s.text}</p>
             <form action={unsubscribe.bind(null, token, lang)} className="mt-5">
               <button type="submit" className={buttonClass("primary")}>
                 {s.confirm}

@@ -2,12 +2,194 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Titles of the dashboard ("Bordeaux & crème"). */
+  --font-display: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif;
 }
 
 /* Light only. Declared explicitly so the embedded form stays transparent on sites that declare a dark
    colour scheme: an iframe whose scheme differs from its host's gets an opaque backdrop. */
 :root {
   color-scheme: light;
+}
+
+/*
+ * Design tokens of the dashboard, the admin and the sign-in pages ("Bordeaux & crème"), light then dark
+ * (following the device). Only pages wrapped in .app-shell use them: the public booking form (.resa) keeps
+ * the colours of the restaurant's website. Text pairs are ≥ 4.5:1, field borders ≥ 3:1.
+ */
+:root {
+  --font-app: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+    sans-serif;
+  --canvas: #f7f2ec;
+  --surface: #ffffff;
+  --surface-2: #faf6f1;
+  --surface-3: #f1e9e0;
+  --line: #e9e0d5;
+  --line-strong: #9c8b92;
+  --ink: #221a1e;
+  --ink-2: #4a3f44;
+  --muted: #6e6167;
+  --brand: #7a2442;
+  --brand-strong: #5e1a32;
+  --brand-soft: #f6e8ec;
+  --brand-ink: #6a1d38;
+  --on-brand: #ffffff;
+  --focus: #7a2442;
+  --gold: #e3c27a;
+  --gold-ink: #2a1a05;
+  --header-from: #4e1429;
+  --header-to: #8a2c4d;
+  --ok: #2f8a5b;
+  --ok-strong: #237a4e;
+  --ok-soft: #e6f3ea;
+  --ok-ink: #1f6b45;
+  --ok-line: #b9dfc8;
+  --warn: #d99a1e;
+  --warn-soft: #fcf0d8;
+  --warn-ink: #87560a;
+  --warn-line: #efd49a;
+  --bad: #c2412e;
+  --bad-soft: #fbe8e5;
+  --bad-ink: #a2302a;
+  --bad-line: #f0c3be;
+  --done-soft: #f1ebe5;
+  --done-ink: #5b4f54;
+  --shadow-card-value: 0 1px 2px rgb(34 26 30 / 0.04), 0 10px 30px -14px rgb(34 26 30 / 0.16);
+  --shadow-pop-value: 0 1px 2px rgb(34 26 30 / 0.06), 0 24px 60px -20px rgb(46 10 24 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #141011;
+    --surface: #1d1719;
+    --surface-2: #241d20;
+    --surface-3: #2d2528;
+    --line: #3a3034;
+    --line-strong: #6f6166;
+    --ink: #f4ecef;
+    --ink-2: #d9cdd2;
+    --muted: #a89aa0;
+    --brand: #a93e62;
+    --brand-strong: #8a2f4f;
+    --brand-soft: #3a1e28;
+    --brand-ink: #f2b8ca;
+    --focus: #f2b8ca;
+    --header-from: #2a1019;
+    --header-to: #4a1a2c;
+    --ok: #4fb383;
+    --ok-strong: #267d51;
+    --ok-soft: #15301f;
+    --ok-ink: #8fd9ae;
+    --ok-line: #2a5a3d;
+    --warn: #e6ad3b;
+    --warn-soft: #38290b;
+    --warn-ink: #f2c66b;
+    --warn-line: #6b5016;
+    --bad: #e0614d;
+    --bad-soft: #3b1714;
+    --bad-ink: #f4a49a;
+    --bad-line: #6e2c25;
+    --done-soft: #2d2528;
+    --done-ink: #cbbfc4;
+    --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -14px rgb(0 0 0 / 0.6);
+    --shadow-pop-value: 0 1px 2px rgb(0 0 0 / 0.5), 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  }
+}
+
+@theme inline {
+  --font-ui: var(--font-app);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-on-brand: var(--on-brand);
+  --color-focus: var(--focus);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-ok: var(--ok);
+  --color-ok-strong: var(--ok-strong);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-line: var(--ok-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-line: var(--warn-line);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-ink: var(--bad-ink);
+  --color-bad-line: var(--bad-line);
+  --color-done-soft: var(--done-soft);
+  --color-done-ink: var(--done-ink);
+  --shadow-card: var(--shadow-card-value);
+  --shadow-pop: var(--shadow-pop-value);
+}
+
+/* In layers, so that Tailwind utilities can still override them. */
+@layer base {
+  html:has(.app-shell) {
+    background-color: var(--canvas);
+  }
+  @media (prefers-color-scheme: dark) {
+    html:has(.app-shell) {
+      color-scheme: dark;
+    }
+  }
+  .app-shell ::selection {
+    background-color: var(--brand-soft);
+    color: var(--brand-ink);
+  }
+  .app-shell :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .app-header :focus-visible,
+  .auth-backdrop :focus-visible {
+    outline-color: var(--gold);
+  }
+  .auth-backdrop .auth-card :focus-visible {
+    outline-color: var(--focus);
+  }
+}
+
+@layer components {
+  .app-shell {
+    min-height: 100dvh;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-app);
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    .app-shell {
+      color-scheme: dark;
+    }
+  }
+
+  /* Top bar of the restaurant space and the admin: deep bordeaux with a soft golden light. */
+  .app-header {
+    background:
+      radial-gradient(120% 160% at 0% 0%, rgb(227 194 122 / 0.16), transparent 55%),
+      linear-gradient(115deg, var(--header-from), var(--header-to));
+    color: #ffffff;
+  }
+
+  /* Sign-in pages. */
+  .auth-backdrop {
+    background:
+      radial-gradient(56rem 36rem at 88% -12%, rgb(227 194 122 / 0.24), transparent 62%),
+      radial-gradient(48rem 34rem at -14% 112%, rgb(169 62 98 / 0.4), transparent 62%),
+      linear-gradient(150deg, var(--header-from), var(--header-to));
+  }
 }
 
 /* Public booking form. Colours come from the integration code (see src/lib/theme.ts). */

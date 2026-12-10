@@ -20,11 +20,11 @@ export function HoursEditor({ name, initial }: { name: string; initial: WeekHour
         return (
           <div
             key={day}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 p-2 sm:flex-nowrap"
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2 sm:flex-nowrap"
           >
-            <span className="w-24 shrink-0 text-sm font-semibold text-stone-800">{DAY_NAMES[day]}</span>
+            <span className="w-24 shrink-0 text-sm font-semibold text-ink">{DAY_NAMES[day]}</span>
             <div className="flex flex-1 flex-wrap items-center gap-2">
-              {windows.length === 0 && <span className="text-sm text-stone-500">Fermé</span>}
+              {windows.length === 0 && <span className="text-sm text-muted">Fermé</span>}
               {windows.map((w, i) => (
                 <span key={i} className="flex items-center gap-1">
                   <input
@@ -50,7 +50,7 @@ export function HoursEditor({ name, initial }: { name: string; initial: WeekHour
                   />
                   <button
                     type="button"
-                    className="rounded-lg px-2 py-1 text-stone-500 hover:bg-stone-100"
+                    className="rounded-lg px-2 py-1 text-muted hover:bg-surface-3"
                     aria-label={`Supprimer le service ${i + 1} du ${DAY_NAMES[day]}`}
                     onClick={() => update(day, (ws) => ws.filter((_, j) => j !== i))}
                   >
@@ -63,7 +63,7 @@ export function HoursEditor({ name, initial }: { name: string; initial: WeekHour
               {windows.length < 4 && (
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-semibold text-stone-700 hover:bg-stone-100"
+                  className="rounded-lg px-2 py-1 text-sm font-semibold text-ink-2 hover:bg-surface-3"
                   onClick={() =>
                     update(day, (ws) => [
                       ...ws,
@@ -77,7 +77,7 @@ export function HoursEditor({ name, initial }: { name: string; initial: WeekHour
               {day !== 1 && (
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-xs text-stone-500 hover:bg-stone-100"
+                  className="rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-3"
                   title="Copier les horaires du lundi"
                   onClick={() => update(day, () => hours[1].map((w) => ({ ...w })))}
                 >

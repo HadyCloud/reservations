@@ -20,7 +20,7 @@ export default async function NewReservationPage({
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle>Ajouter une réservation</PageTitle>
-      <p className="-mt-2 mb-4 text-sm text-stone-600">
+      <p className="-mt-2 mb-4 text-sm text-muted">
         Pour une réservation prise par téléphone ou sur place. Elle est confirmée directement et compte dans
         la capacité.
       </p>

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
+import { APP_VIEWPORT } from "@/components/brand";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field } from "@/components/ui";
 import { currentUser } from "@/lib/auth";
 import { loginAction } from "@/lib/auth-actions";
 
 export const metadata = { title: "Connexion" };
+export const viewport = APP_VIEWPORT;
 
 export default async function LoginPage() {
   if (await currentUser()) redirect("/");

@@ -1,7 +1,17 @@
+import {
+  ChevronLeft,
+  History,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Pencil,
+  Phone,
+  StickyNote,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, buttonClass, Card, Notice } from "@/components/ui";
+import { Badge, buttonClass, Card, cx, Notice } from "@/components/ui";
 import { requireRestaurant } from "@/lib/auth";
 import { canEmail } from "@/lib/email";
 import { smsText } from "@/lib/emails";
@@ -94,9 +104,10 @@ export default async function ReservationPage({ params, searchParams }: Props) {
     <div className="mx-auto max-w-3xl space-y-4">
       <Link
         href={`/app/${slug}?date=${r.date}`}
-        className="text-sm text-stone-600 underline underline-offset-4"
+        className="inline-flex items-center gap-1 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
       >
-        ← {formatDate(r.date, "fr", { year: undefined })}
+        <ChevronLeft aria-hidden="true" className="size-4" />
+        {formatDate(r.date, "fr", { year: undefined })}
       </Link>
       {sp.created && <Notice tone="ok">Réservation enregistrée.</Notice>}
       {sp.saved && <Notice tone="ok">{sp.saved}</Notice>}
@@ -104,14 +115,14 @@ export default async function ReservationPage({ params, searchParams }: Props) {
       <Card className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+            <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
               {r.first_name} {r.last_name}
             </h1>
-            <p className="mt-1 text-lg text-stone-800 first-letter:uppercase">
+            <p className="mt-1 text-lg text-ink first-letter:uppercase">
               {formatDate(r.date, "fr")} à <strong>{formatTime(r.start_min, "fr")}</strong> ·{" "}
               <strong>{r.party_size}</strong> personne{r.party_size > 1 ? "s" : ""}
             </p>
-            <p className="mt-1 text-sm text-stone-500">
+            <p className="mt-1 text-sm text-muted">
               Table gardée jusqu&apos;à {formatTime(r.start_min + r.duration_min, "fr")} ·{" "}
               {r.source === "phone" ? "Prise par le restaurant" : "Demande en ligne"}
             </p>
@@ -120,13 +131,16 @@ export default async function ReservationPage({ params, searchParams }: Props) {
         </div>
 
         {r.note && (
-          <div className="rounded-xl bg-amber-50 p-3 text-stone-900">
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-800">Note du client</p>
+          <div className="rounded-xl border border-warn-line bg-warn-soft p-3 text-ink">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-warn-ink">
+              <StickyNote aria-hidden="true" className="size-3.5" />
+              Note du client
+            </p>
             <p className="mt-1 whitespace-pre-line">{r.note}</p>
           </div>
         )}
         {r.decline_reason && (
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-muted">
             Message envoyé au client : <em>« {r.decline_reason} »</em>
           </p>
         )}
@@ -134,21 +148,23 @@ export default async function ReservationPage({ params, searchParams }: Props) {
         <div className="grid gap-3 sm:grid-cols-2">
           {r.phone && (
             <a href={`tel:${r.phone}`} className={buttonClass("secondary", "justify-start")}>
-              📞 <span className="tabular-nums">{formatPhone(r.phone)}</span>
+              <Phone aria-hidden="true" />
+              <span className="tabular-nums">{formatPhone(r.phone)}</span>
             </a>
           )}
           {r.email ? (
             <a href={`mailto:${r.email}`} className={buttonClass("secondary", "justify-start truncate")}>
-              ✉️ <span className="truncate">{r.email}</span>
+              <Mail aria-hidden="true" />
+              <span className="truncate">{r.email}</span>
             </a>
           ) : (
-            <span className="flex items-center text-sm text-stone-500">Pas d&apos;email</span>
+            <span className="flex items-center text-sm text-muted">Pas d&apos;email</span>
           )}
         </div>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-muted">
           <Link
             href={`/app/${slug}/customers/${r.customer_id}`}
-            className="font-semibold text-stone-900 underline underline-offset-4"
+            className="font-semibold text-brand-ink underline underline-offset-4"
           >
             Fiche client
           </Link>
@@ -157,11 +173,11 @@ export default async function ReservationPage({ params, searchParams }: Props) {
           {r.internal_note && <span> · Note interne : « {r.internal_note} »</span>}
         </p>
 
-        <div className="border-t border-stone-100 pt-4">
+        <div className="border-t border-line pt-4">
           {r.status === "pending" && (
             <>
               <PendingButtons action={action} />
-              <p className="mt-2 text-xs text-stone-500">
+              <p className="mt-2 text-xs text-muted">
                 {r.email && emailOn
                   ? "Le client reçoit automatiquement un email."
                   : r.phone
@@ -173,6 +189,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
           {r.status === "confirmed" && (
             <div className="flex flex-wrap items-start gap-2">
               <Link href="?edit=1" className={buttonClass("secondary")}>
+                <Pencil aria-hidden="true" />
                 Modifier
               </Link>
               {hasEnded(r, now) || (r.date === now.date && r.start_min <= now.minutes) ? (
@@ -206,16 +223,17 @@ export default async function ReservationPage({ params, searchParams }: Props) {
         </div>
 
         {sms && r.phone && (
-          <div className="rounded-xl bg-stone-50 p-3">
-            <p className="text-sm font-semibold text-stone-800">
+          <div className="rounded-xl border border-line bg-surface-2 p-3">
+            <p className="text-sm font-semibold text-ink">
               Prévenir le client (gratuit, depuis votre téléphone)
             </p>
-            <p className="mt-1 text-sm text-stone-600">« {sms} »</p>
+            <p className="mt-1 text-sm text-muted">« {sms} »</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <a
                 href={`sms:${r.phone}?&body=${encodeURIComponent(sms)}`}
                 className={buttonClass("secondary")}
               >
+                <MessageSquare aria-hidden="true" />
                 Envoyer par SMS
               </a>
               <a
@@ -224,6 +242,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                 rel="noopener"
                 className={buttonClass("secondary")}
               >
+                <MessageCircle aria-hidden="true" />
                 WhatsApp
               </a>
             </div>
@@ -233,7 +252,9 @@ export default async function ReservationPage({ params, searchParams }: Props) {
 
       {sp.edit && (r.status === "confirmed" || r.status === "pending") && (
         <Card>
-          <h2 className="mb-4 text-lg font-bold text-stone-900">Modifier la réservation</h2>
+          <h2 className="mb-4 font-display text-xl font-semibold tracking-tight text-ink">
+            Modifier la réservation
+          </h2>
           <ActionForm action={updateReservationAction.bind(null, slug, r.id)} className="space-y-5">
             <BookingFields
               d={{
@@ -252,7 +273,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
             />
             <div className="flex flex-wrap items-center gap-3">
               <SubmitButton pendingLabel="Enregistrement…">Enregistrer</SubmitButton>
-              <Link href="?" className="text-sm text-stone-600 underline underline-offset-4">
+              <Link href="?" className="text-sm text-muted underline underline-offset-4">
                 Annuler
               </Link>
             </div>
@@ -260,14 +281,17 @@ export default async function ReservationPage({ params, searchParams }: Props) {
         </Card>
       )}
       {r.status === "pending" && !sp.edit && (
-        <Link href="?edit=1" className="inline-block text-sm text-stone-600 underline underline-offset-4">
+        <Link href="?edit=1" className="inline-block text-sm text-muted underline underline-offset-4">
           Modifier la demande avant de répondre
         </Link>
       )}
 
       <Card>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-stone-500">Historique</h2>
-        <ol className="space-y-2 text-sm">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted">
+          <History aria-hidden="true" className="size-4" />
+          Historique
+        </h2>
+        <ol className="relative space-y-3 text-sm before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-line">
           {events.map((e, i) => {
             let extra = "";
             try {
@@ -278,13 +302,20 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                 extra = ` : ${d.after.date} ${fromMinutes(d.after.start_min)}, ${d.after.party_size} pers.`;
             } catch {}
             return (
-              <li key={i} className="flex flex-wrap gap-x-2 text-stone-700">
-                <span className="tabular-nums text-stone-500">
+              <li key={i} className="relative flex flex-wrap gap-x-2 pl-6 text-ink-2">
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    "absolute top-1 left-0 size-[11px] rounded-full ring-4 ring-surface",
+                    i === 0 ? "bg-brand" : "bg-line-strong",
+                  )}
+                />
+                <span className="tabular-nums text-muted">
                   {formatTimestamp(e.created_at, restaurant.timezone)}
                 </span>
                 <span className="font-semibold">{ACTION_LABELS[e.action] ?? e.action}</span>
                 <span>{extra}</span>
-                {(e.name || e.email) && <span className="text-stone-500">par {e.name || e.email}</span>}
+                {(e.name || e.email) && <span className="text-muted">par {e.name || e.email}</span>}
               </li>
             );
           })}

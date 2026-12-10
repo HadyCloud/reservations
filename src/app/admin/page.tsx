@@ -1,4 +1,6 @@
+import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
+import { Monogram } from "@/components/brand";
 import { Badge, buttonClass, Card, PageTitle } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth";
 import { db } from "@/lib/env";
@@ -41,7 +43,8 @@ export default async function AdminHome() {
       <PageTitle
         aside={
           <Link href="/admin/new" className={buttonClass("primary")}>
-            + Nouveau restaurant
+            <Plus aria-hidden="true" />
+            Nouveau restaurant
           </Link>
         }
       >
@@ -49,8 +52,8 @@ export default async function AdminHome() {
       </PageTitle>
       {rows.length === 0 ? (
         <Card className="text-center">
-          <p className="text-stone-700">Aucun restaurant pour l&apos;instant.</p>
-          <p className="mt-1 text-sm text-stone-500">
+          <p className="text-ink-2">Aucun restaurant pour l&apos;instant.</p>
+          <p className="mt-1 text-sm text-muted">
             Ajoutez votre premier client : vous obtiendrez le code de la section « Réserver » à coller dans
             son site.
           </p>
@@ -64,14 +67,17 @@ export default async function AdminHome() {
             <li key={r.slug}>
               <Card className="flex h-full flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/admin/${r.slug}`}
-                      className="text-lg font-bold text-stone-900 hover:underline"
-                    >
-                      {r.name}
-                    </Link>
-                    <p className="truncate text-sm text-stone-500">{r.website.replace(/^https?:\/\//, "")}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Monogram name={r.name} tone="card" />
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/${r.slug}`}
+                        className="font-display text-xl font-semibold tracking-tight text-ink hover:underline"
+                      >
+                        {r.name}
+                      </Link>
+                      <p className="truncate text-sm text-muted">{r.website.replace(/^https?:\/\//, "")}</p>
+                    </div>
                   </div>
                   {r.active ? null : <Badge tone="cancelled">Désactivé</Badge>}
                 </div>
@@ -93,7 +99,8 @@ export default async function AdminHome() {
                     Fiche et code
                   </Link>
                   <Link href={`/app/${r.slug}`} className={buttonClass("ghost", "min-h-10")}>
-                    Ouvrir l&apos;espace →
+                    Ouvrir l&apos;espace
+                    <ArrowRight aria-hidden="true" />
                   </Link>
                 </div>
               </Card>

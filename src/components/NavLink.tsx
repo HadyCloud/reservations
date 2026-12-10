@@ -4,7 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export function NavLink({ href, exact, children }: { href: string; exact?: boolean; children: ReactNode }) {
+/** A tab of the top bar (on the bordeaux header): a light pill when active. */
+export function NavLink({
+  href,
+  exact,
+  icon,
+  children,
+}: {
+  href: string;
+  exact?: boolean;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const active = exact
     ? pathname === href ||
@@ -17,10 +28,11 @@ export function NavLink({ href, exact, children }: { href: string; exact?: boole
       aria-current={active ? "page" : undefined}
       className={
         active
-          ? "whitespace-nowrap rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white"
-          : "whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-stone-700 hover:bg-stone-100"
+          ? "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-3.5 text-sm font-semibold text-brand-ink shadow-[0_1px_2px_rgb(0_0_0/0.25)] [&_svg]:size-4"
+          : "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white [&_svg]:size-4"
       }
     >
+      {icon}
       {children}
     </Link>
   );

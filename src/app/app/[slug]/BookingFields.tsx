@@ -87,12 +87,12 @@ export function BookingFields({
             name="notify"
             value="1"
             defaultChecked={notifyDefault}
-            className="size-4 accent-stone-900"
+            className="size-4 accent-brand"
           />
           {notifyLabel}
         </Label>
         <Label className="flex items-center gap-2 font-normal">
-          <input type="checkbox" name="force" value="1" className="size-4 accent-stone-900" />
+          <input type="checkbox" name="force" value="1" className="size-4 accent-brand" />
           Forcer même si la capacité est dépassée
         </Label>
       </div>

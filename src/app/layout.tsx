@@ -1,3 +1,7 @@
+// Self-hosted fonts of the dashboard (no request to Google). A page downloads them only if it uses them:
+// the public booking form does not.
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/fraunces";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";

@@ -23,7 +23,7 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
   return (
     <>
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">Restaurant</h2>
+        <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Restaurant</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Nom"
@@ -64,7 +64,7 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">Capacité et horaires</h2>
+        <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Capacité et horaires</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Couverts en même temps (capacité)"
@@ -77,7 +77,7 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
             placeholder="80"
           />
           {r ? (
-            <p className="self-end text-sm text-stone-600">
+            <p className="self-end text-sm text-muted">
               Durée d&apos;une table, pas des créneaux, délais : dans les Réglages de l&apos;espace
               restaurant.
             </p>
@@ -92,16 +92,18 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
           )}
         </div>
         <div>
-          <p className="mb-2 text-sm font-semibold text-stone-800">Horaires d&apos;ouverture</p>
+          <p className="mb-2 text-sm font-semibold text-ink">Horaires d&apos;ouverture</p>
           <HoursEditor name="hours" initial={r?.hours ?? STARTER_HOURS} />
-          <p className="mt-2 text-xs text-stone-500">
+          <p className="mt-2 text-xs text-muted">
             Dernière réservation 1h avant la fermeture (modifiable dans les Réglages).
           </p>
         </div>
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">Contact des réservations</h2>
+        <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+          Contact des réservations
+        </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Email de réservation"
@@ -124,8 +126,10 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
 
       <Card className="space-y-4">
         <div>
-          <h2 className="text-lg font-bold">Emails aux clients (compte Brevo du restaurant)</h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+            Emails aux clients (compte Brevo du restaurant)
+          </h2>
+          <p className="mt-1 text-sm text-muted">
             Chaque restaurant envoie depuis son propre compte Brevo (gratuit, 300 emails par jour). Dans Brevo
             : ajoutez et validez l&apos;adresse expéditeur (menu Expéditeurs), puis créez une clé API (menu
             SMTP &amp; API → Clés API). Sans ces réglages, les réservations marchent quand même : le
@@ -160,7 +164,7 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
             }
           />
           {r?.brevo_key_enc && (
-            <label className="flex items-center gap-2 self-end pb-3 text-sm text-stone-700">
+            <label className="flex items-center gap-2 self-end pb-3 text-sm text-ink-2">
               <input type="checkbox" name="remove_brevo_key" value="1" className="size-4" />
               Supprimer la clé enregistrée
             </label>
@@ -170,15 +174,15 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
 
       <Card className="space-y-4">
         <div>
-          <h2 className="text-lg font-bold">Après la visite</h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Après la visite</h2>
+          <p className="mt-1 text-sm text-muted">
             Le lendemain vers 11 h, chaque client venu reçoit un email de remerciement qui l&apos;invite à
             laisser un avis Google (rien n&apos;est offert en échange : Google l&apos;interdit). Tout est
             automatique : le restaurateur voit seulement « Client remercié par email » dans l&apos;historique
             de la réservation. Nécessite les emails Brevo ci-dessus.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold text-stone-800">
+        <label className="flex items-center gap-2 text-sm font-semibold text-ink">
           <input
             type="checkbox"
             name="thank_you"

@@ -30,16 +30,16 @@ export default async function CustomerPage({ params }: { params: Promise<{ slug:
     <div className="mx-auto max-w-3xl space-y-4">
       <Card className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+          <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
             {customer.first_name} {customer.last_name}
           </h1>
-          <p className="mt-1 text-sm text-stone-500">
+          <p className="mt-1 text-sm text-muted">
             Client depuis le {formatDate(customer.created_at.slice(0, 10), "fr", { weekday: undefined })}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {customer.phone.startsWith("anon-") ? (
-            <span className="text-sm text-stone-500">Données anonymisées (inactif depuis 3 ans)</span>
+            <span className="text-sm text-muted">Données anonymisées (inactif depuis 3 ans)</span>
           ) : (
             phone && (
               <a href={`tel:${phone}`} className={buttonClass("secondary", "justify-start")}>
@@ -54,16 +54,16 @@ export default async function CustomerPage({ params }: { params: Promise<{ slug:
           )}
         </div>
         <dl className="grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-xl bg-stone-50 p-3">
-            <dt className="text-xs font-semibold text-stone-500">Visites</dt>
+          <div className="rounded-xl bg-surface-2 p-3">
+            <dt className="text-xs font-semibold text-muted">Visites</dt>
             <dd className="text-2xl font-bold tabular-nums">{visits}</dd>
           </div>
-          <div className="rounded-xl bg-stone-50 p-3">
-            <dt className="text-xs font-semibold text-stone-500">No-show</dt>
+          <div className="rounded-xl bg-surface-2 p-3">
+            <dt className="text-xs font-semibold text-muted">No-show</dt>
             <dd className="text-2xl font-bold tabular-nums">{noShows}</dd>
           </div>
-          <div className="rounded-xl bg-stone-50 p-3">
-            <dt className="text-xs font-semibold text-stone-500">Dernière visite</dt>
+          <div className="rounded-xl bg-surface-2 p-3">
+            <dt className="text-xs font-semibold text-muted">Dernière visite</dt>
             <dd className="text-sm font-bold">
               {lastVisit ? formatDate(lastVisit.date, "fr", { weekday: undefined, month: "short" }) : "—"}
             </dd>
@@ -84,23 +84,21 @@ export default async function CustomerPage({ params }: { params: Promise<{ slug:
       </Card>
 
       <Card>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-stone-500">Réservations</h2>
-        <ul className="divide-y divide-stone-100">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted">Réservations</h2>
+        <ul className="divide-y divide-line">
           {history.map((r, i) => (
             <li key={r.id}>
               <Link
                 href={`/app/${slug}/reservations/${r.id}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-stone-50"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-2"
               >
-                <span className="font-semibold text-stone-900 first-letter:uppercase">
+                <span className="font-semibold text-ink first-letter:uppercase">
                   {formatDate(r.date, "fr", { weekday: "short", month: "short" })}
                 </span>
-                <span className="tabular-nums text-stone-700">{formatTime(r.start_min, "fr")}</span>
-                <span className="text-stone-600">{r.party_size} pers.</span>
+                <span className="tabular-nums text-ink-2">{formatTime(r.start_min, "fr")}</span>
+                <span className="text-muted">{r.party_size} pers.</span>
                 <Badge tone={statuses[i] ?? "neutral"}>{STATUS_LABELS[statuses[i] ?? "pending"]}</Badge>
-                {r.note && (
-                  <span className="w-full truncate text-sm italic text-stone-500">« {r.note} »</span>
-                )}
+                {r.note && <span className="w-full truncate text-sm italic text-muted">« {r.note} »</span>}
               </Link>
             </li>
           ))}

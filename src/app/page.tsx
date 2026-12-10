@@ -1,9 +1,13 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
+import { APP_VIEWPORT } from "@/components/brand";
 import { buttonClass } from "@/components/ui";
 import { currentUser, userRestaurants } from "@/lib/auth";
 import { logoutAction } from "@/lib/auth-actions";
+
+export const viewport = APP_VIEWPORT;
 
 /** Entry point: platform admins go to /admin, restaurant staff to their restaurant. */
 export default async function Home() {
@@ -19,18 +23,19 @@ export default async function Home() {
           {restaurants.map((r) => (
             <li key={r.slug}>
               <Link href={`/app/${r.slug}`} className={buttonClass("secondary", "w-full justify-between")}>
-                {r.name} <span aria-hidden="true">→</span>
+                {r.name}
+                <ArrowRight aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-muted">
           Votre compte n&apos;est rattaché à aucun restaurant. Contactez votre administrateur.
         </p>
       )}
       <form action={logoutAction} className="mt-4">
-        <button type="submit" className="text-sm text-stone-600 underline underline-offset-4">
+        <button type="submit" className="text-sm text-muted underline underline-offset-4">
           Se déconnecter
         </button>
       </form>

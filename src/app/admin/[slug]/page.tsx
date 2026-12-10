@@ -1,3 +1,4 @@
+import { ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmbedBuilder } from "@/components/EmbedBuilder";
@@ -78,17 +79,19 @@ export default async function AdminRestaurantPage({
           aside={
             <div className="flex flex-wrap gap-2">
               <a href={`/r/${r.slug}`} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
-                Voir le formulaire ↗
+                Voir le formulaire
+                <ExternalLink aria-hidden="true" />
               </a>
               <Link href={`/app/${r.slug}`} className={buttonClass("primary")}>
-                Ouvrir l&apos;espace restaurant →
+                Ouvrir l&apos;espace restaurant
+                <ArrowRight aria-hidden="true" />
               </Link>
             </div>
           }
         >
           {r.name}
         </PageTitle>
-        <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
           <a href={r.website} target="_blank" rel="noreferrer" className="underline underline-offset-4">
             {r.website.replace(/^https?:\/\//, "")}
           </a>
@@ -105,8 +108,10 @@ export default async function AdminRestaurantPage({
 
       <Card className="space-y-3">
         <div>
-          <h2 className="text-lg font-bold">Code à coller dans le site du client</h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+            Code à coller dans le site du client
+          </h2>
+          <p className="mt-1 text-sm text-muted">
             Il affiche la section « Réserver », reliée à ce restaurant, à l&apos;endroit où il est collé. Il
             ne fonctionne que sur <strong>{r.website}</strong>
             {r.allowedOrigins.length > 0 && ` et ${r.allowedOrigins.join(", ")}`}.
@@ -117,16 +122,16 @@ export default async function AdminRestaurantPage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4">
-          <h2 className="text-lg font-bold">Comptes</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Comptes</h2>
           {members.length === 0 && (
-            <p className="text-sm text-stone-600">Aucun compte : ajoutez celui du restaurateur ci-dessous.</p>
+            <p className="text-sm text-muted">Aucun compte : ajoutez celui du restaurateur ci-dessous.</p>
           )}
-          <ul className="divide-y divide-stone-200">
+          <ul className="divide-y divide-line">
             {members.map((m) => (
               <li key={m.id} className="space-y-2 py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-stone-900">{m.name || m.email}</span>
-                  {m.name && <span className="text-sm text-stone-500">{m.email}</span>}
+                  <span className="font-semibold text-ink">{m.name || m.email}</span>
+                  {m.name && <span className="text-sm text-muted">{m.email}</span>}
                   <Badge>{m.role === "owner" ? "Responsable" : "Équipe"}</Badge>
                   {m.activated ? (
                     <Badge tone="confirmed">Activé</Badge>
@@ -135,7 +140,7 @@ export default async function AdminRestaurantPage({
                   )}
                 </div>
                 {m.last_login && (
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-muted">
                     Dernière connexion : {loginFormat.format(new Date(m.last_login))}
                   </p>
                 )}
@@ -160,9 +165,9 @@ export default async function AdminRestaurantPage({
           </ul>
           <ActionForm
             action={addMemberAction.bind(null, r.slug)}
-            className="space-y-3 border-t border-stone-200 pt-4"
+            className="space-y-3 border-t border-line pt-4"
           >
-            <h3 className="font-semibold">Ajouter un compte</h3>
+            <h3 className="font-semibold text-ink">Ajouter un compte</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Email" name="email" type="email" required autoComplete="off" />
               <Field label="Nom (facultatif)" name="name" autoComplete="off" />
@@ -178,9 +183,9 @@ export default async function AdminRestaurantPage({
         </Card>
 
         <Card className="space-y-4">
-          <h2 className="text-lg font-bold">Emails</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Emails</h2>
           {emailReady ? (
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-muted">
               Envoi depuis <strong>{r.email_from}</strong> via le compte Brevo du restaurant. Les réponses des
               clients arrivent sur <strong>{r.reservation_email}</strong>.
             </p>
@@ -211,13 +216,13 @@ export default async function AdminRestaurantPage({
       </div>
 
       <section className="space-y-4" aria-labelledby="fiche">
-        <h2 id="fiche" className="text-xl font-bold tracking-tight">
+        <h2 id="fiche" className="font-display text-2xl font-semibold tracking-tight text-ink">
           Fiche du restaurant
         </h2>
         <ActionForm action={updateRestaurantAction.bind(null, r.slug)} className="space-y-4">
           <RestaurantFields restaurant={r} />
           <Card>
-            <label className="flex items-center gap-2 text-sm font-semibold text-stone-800">
+            <label className="flex items-center gap-2 text-sm font-semibold text-ink">
               <input
                 type="checkbox"
                 name="active"

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { formatDate } from "@/lib/time";
 import { cx } from "./ui";
@@ -40,23 +41,23 @@ export function Calendar({
       <div className="mb-2 flex items-center justify-between">
         <Link
           href={hrefFor({ month: shiftMonth(month, -1) })}
-          className="rounded-lg px-2 py-1 text-stone-600 hover:bg-stone-100"
+          className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-3 hover:text-ink"
           aria-label="Mois précédent"
         >
-          ←
+          <ChevronLeft aria-hidden="true" className="size-4" />
         </Link>
-        <p className="text-sm font-semibold capitalize text-stone-900">{label}</p>
+        <p className="font-display text-base font-semibold capitalize text-ink">{label}</p>
         <Link
           href={hrefFor({ month: shiftMonth(month, 1) })}
-          className="rounded-lg px-2 py-1 text-stone-600 hover:bg-stone-100"
+          className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-3 hover:text-ink"
           aria-label="Mois suivant"
         >
-          →
+          <ChevronRight aria-hidden="true" className="size-4" />
         </Link>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs">
         {DAYS.map((d, i) => (
-          <span key={i} className="py-1 font-semibold text-stone-500">
+          <span key={i} className="py-1 font-semibold text-muted">
             {d}
           </span>
         ))}
@@ -70,10 +71,14 @@ export function Calendar({
               aria-current={date === selected ? "date" : undefined}
               aria-label={`${formatDate(date, "fr", { weekday: "long", day: "numeric", month: "long", year: undefined })}${info ? `, ${info.covers} couverts${info.pending ? `, ${info.pending} en attente` : ""}` : ""}`}
               className={cx(
-                "relative flex aspect-square flex-col items-center justify-center rounded-lg text-[0.8rem] tabular-nums",
-                date === selected ? "bg-stone-900 font-bold text-white" : "hover:bg-stone-100",
-                date === today && date !== selected && "font-bold text-emerald-700 ring-1 ring-emerald-600",
-                date < today && date !== selected && "text-stone-500",
+                "relative flex aspect-square flex-col items-center justify-center rounded-lg text-[0.8rem] tabular-nums transition-colors",
+                date === selected
+                  ? "bg-brand font-bold text-on-brand shadow-[0_6px_14px_-8px_var(--brand)]"
+                  : "hover:bg-surface-3",
+                date === today &&
+                  date !== selected &&
+                  "font-bold text-brand-ink ring-1 ring-brand-ink ring-inset",
+                date < today && date !== selected && "text-muted",
               )}
             >
               {Number(date.slice(8))}
@@ -82,7 +87,7 @@ export function Calendar({
                   aria-hidden="true"
                   className={cx(
                     "absolute bottom-1 size-1.5 rounded-full",
-                    info.pending ? "bg-amber-500" : date === selected ? "bg-white" : "bg-emerald-600",
+                    info.pending ? "bg-warn" : date === selected ? "bg-white/90" : "bg-ok",
                   )}
                 />
               )}

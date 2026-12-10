@@ -1,33 +1,42 @@
+import { LogOut, Plus, Store } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { APP_VIEWPORT, BrandMark, headerLinkClass } from "@/components/brand";
 import { NavLink } from "@/components/NavLink";
 import { requirePlatformAdmin } from "@/lib/auth";
 import { logoutAction } from "@/lib/auth-actions";
 
 export const metadata = { title: { default: "Admin", template: "%s · Admin" } };
+export const viewport = APP_VIEWPORT;
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requirePlatformAdmin();
   return (
-    <div className="min-h-dvh bg-stone-100">
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link href="/admin" className="mr-auto text-lg font-bold tracking-tight text-stone-900">
-            Réservations <span className="font-normal text-stone-500">· Admin</span>
+    <div className="app-shell">
+      <header className="app-header sticky top-0 z-20 shadow-[0_10px_30px_-18px_rgb(0_0_0/0.7)]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-3 pb-2.5">
+          <Link href="/admin" className="mr-auto flex items-center gap-2.5 rounded-xl">
+            <BrandMark className="size-9 shrink-0" />
+            <span className="font-display text-xl font-semibold tracking-tight">
+              Réservations <span className="font-normal text-white/75">· Admin</span>
+            </span>
           </Link>
-          <div className="flex items-center gap-3 text-sm text-stone-600">
-            <span className="hidden sm:inline">{user.name || user.email}</span>
+          <div className="flex items-center gap-1 text-sm">
+            <span className="hidden px-2 text-white/85 sm:inline">{user.name || user.email}</span>
             <form action={logoutAction}>
-              <button type="submit" className="underline underline-offset-4">
+              <button type="submit" className={headerLinkClass}>
+                <LogOut aria-hidden="true" />
                 Déconnexion
               </button>
             </form>
           </div>
-          <nav aria-label="Navigation admin" className="-mx-1 flex w-full gap-1 overflow-x-auto">
-            <NavLink href="/admin" exact>
+          <nav aria-label="Navigation admin" className="-mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5">
+            <NavLink href="/admin" exact icon={<Store aria-hidden="true" />}>
               Restaurants
             </NavLink>
-            <NavLink href="/admin/new">+ Nouveau restaurant</NavLink>
+            <NavLink href="/admin/new" icon={<Plus aria-hidden="true" />}>
+              Nouveau restaurant
+            </NavLink>
           </nav>
         </div>
       </header>

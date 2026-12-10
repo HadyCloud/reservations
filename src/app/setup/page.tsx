@@ -1,10 +1,12 @@
 import { AuthShell } from "@/components/AuthShell";
+import { APP_VIEWPORT } from "@/components/brand";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field, Notice } from "@/components/ui";
 import { setupAction } from "@/lib/auth-actions";
 import { db } from "@/lib/env";
 
 export const metadata = { title: "Installation" };
+export const viewport = APP_VIEWPORT;
 
 export default async function SetupPage() {
   const admin = await db().prepare("SELECT 1 AS x FROM users WHERE is_platform_admin = 1").first();
@@ -19,9 +21,9 @@ export default async function SetupPage() {
         </Notice>
       ) : (
         <ActionForm action={setupAction} className="space-y-4">
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-muted">
             À faire une seule fois après le premier déploiement. Le code d&apos;installation est la valeur du
-            secret <code className="rounded bg-stone-100 px-1">SETUP_TOKEN</code> dans Cloudflare.
+            secret <code className="rounded bg-surface-3 px-1">SETUP_TOKEN</code> dans Cloudflare.
           </p>
           <Field label="Code d'installation" name="token" type="password" required autoComplete="off" />
           <Field label="Votre nom" name="name" autoComplete="name" />

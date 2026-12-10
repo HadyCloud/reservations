@@ -21,7 +21,9 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
       )}
       <ActionForm action={settingsAction.bind(null, slug)} className="space-y-4">
         <Card className="space-y-2">
-          <h2 className="text-lg font-bold">Réservations en ligne</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+            Réservations en ligne
+          </h2>
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -31,8 +33,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
               className="mt-0.5 size-4 shrink-0"
             />
             <span>
-              <span className="block font-semibold text-stone-800">Confirmer automatiquement</span>
-              <span className="block text-stone-600">
+              <span className="block font-semibold text-ink">Confirmer automatiquement</span>
+              <span className="block text-muted">
                 Le client reçoit sa confirmation par email dès qu&apos;il réserve, et vous êtes prévenu par
                 email. Décochez pour accepter ou refuser vous-même chaque demande.
               </span>
@@ -41,7 +43,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         </Card>
 
         <Card className="space-y-4">
-          <h2 className="text-lg font-bold">Capacité et créneaux</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Capacité et créneaux</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Couverts en même temps (capacité)"
@@ -123,15 +125,19 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Horaires d&apos;ouverture</h2>
-          <p className="text-sm text-stone-600">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+            Horaires d&apos;ouverture
+          </h2>
+          <p className="text-sm text-muted">
             Les créneaux proposés aux clients sont calculés à partir de ces horaires.
           </p>
           <HoursEditor name="hours" initial={restaurant.hours} />
         </Card>
 
         <Card className="space-y-4">
-          <h2 className="text-lg font-bold">Contact des réservations</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+            Contact des réservations
+          </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Email (reçoit les nouvelles demandes)"
