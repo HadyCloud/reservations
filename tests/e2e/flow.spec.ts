@@ -155,6 +155,11 @@ test("admin → restaurant → booking from the website → restaurateur", async
       await field.fill("motdepasse-resto-1");
     await resto.getByRole("button", { name: /Enregistrer/ }).click();
     await resto.waitForURL("**/app/maison-l");
+    // Putting the form on the website is the platform admin's job: no "Intégration" page for the restaurateur.
+    const nav = resto.getByRole("navigation", { name: "Navigation du restaurant" });
+    await expect(nav.getByRole("link", { name: "Réglages" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Intégration" })).toHaveCount(0);
+    expect((await resto.request.get("/app/maison-l/integration")).status()).toBe(404);
     await expect(resto.getByRole("link", { name: /en attente/ })).toHaveCount(0);
     await resto.goto(`/app/maison-l?date=${TUESDAY}`);
     await resto.getByText("Camille Martin").first().click();

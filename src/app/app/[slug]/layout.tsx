@@ -28,11 +28,12 @@ export default async function RestaurantLayout({
     role === "admin" ? Promise.resolve([]) : userRestaurants(user.id),
   ]);
   const base = `/app/${slug}`;
+  // No "Intégration" here: putting the form on the restaurant's website is done by the platform admin
+  // (code on the admin restaurant page).
   const nav = [
     { href: base, label: "Réservations", exact: true },
     { href: `${base}/new`, label: "+ Ajouter" },
     { href: `${base}/settings`, label: "Réglages" },
-    { href: `${base}/integration`, label: "Intégration" },
   ];
   return (
     <div className="min-h-dvh bg-stone-100">
