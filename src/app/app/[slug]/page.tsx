@@ -1,18 +1,9 @@
-import {
-  CalendarDays,
-  CalendarX2,
-  ChevronLeft,
-  ChevronRight,
-  Moon,
-  Plus,
-  Search,
-  Sun,
-  Users,
-} from "lucide-react";
+import { CalendarX2, ChevronLeft, ChevronRight, Moon, Plus, Search, Sun, Users } from "lucide-react";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Calendar } from "@/components/Calendar";
-import { Badge, buttonClass, Card, cx, inputClass } from "@/components/ui";
+import { CalendarPopover } from "@/components/CalendarPopover";
+import { Badge, buttonClass, Card, cx, iconButtonClass, inputClass } from "@/components/ui";
 import { requireRestaurant } from "@/lib/auth";
 import { db } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
@@ -86,6 +77,9 @@ export default async function DayPage({ params, searchParams }: Props) {
           .map((r) => ({ startMin: r.start_min, durationMin: r.duration_min, partySize: r.party_size })),
       );
 
+  const dayLabel = formatDate(date, "fr", {
+    year: date.slice(0, 4) === now.date.slice(0, 4) ? undefined : "numeric",
+  });
   const calendar = (
     <Calendar
       month={month}
@@ -100,43 +94,37 @@ export default async function DayPage({ params, searchParams }: Props) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <AutoRefresh seconds={30} />
       <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {allDates ? (
-            <h1 className="mr-auto font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
-              {search ? `Recherche : « ${search} »` : "Toutes les dates"}
+        {/* The day, with the calendar right next to it on phones (side column on large screens), and ‹ ›. */}
+        <div className="relative flex items-center gap-2">
+          {/* Inline title, so that the calendar button follows the date's last word even on two lines. */}
+          <div className="min-w-0 flex-1">
+            <h1 className="inline font-display text-[1.1875rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
+              {allDates ? (search ? `Recherche : « ${search} »` : "Toutes les dates") : capitalize(dayLabel)}
             </h1>
-          ) : (
-            <>
-              <h1 className="basis-full font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-ink first-letter:uppercase sm:mr-auto sm:basis-auto sm:text-3xl">
-                {formatDate(date, "fr", {
-                  year: date.slice(0, 4) === now.date.slice(0, 4) ? undefined : "numeric",
-                })}
-                {date === now.date && (
-                  <span className="ml-2.5 inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 align-middle font-ui text-xs font-semibold tracking-normal text-brand-ink">
-                    Aujourd&apos;hui
-                  </span>
-                )}
-              </h1>
+            <CalendarPopover
+              key={allDates ? "all" : date}
+              className="ml-1.5 inline-block align-middle sm:ml-2 lg:hidden"
+            >
+              {calendar}
+            </CalendarPopover>
+          </div>
+          {!allDates && (
+            <div className="flex shrink-0 gap-1 sm:gap-2">
               <Link
                 href={href({ date: addDays(date, -1) })}
-                className={buttonClass("secondary", "px-3")}
+                className={iconButtonClass()}
                 aria-label="Jour précédent"
               >
                 <ChevronLeft aria-hidden="true" />
               </Link>
-              {date !== now.date && (
-                <Link href={href({ date: now.date })} className={buttonClass("secondary")}>
-                  Aujourd&apos;hui
-                </Link>
-              )}
               <Link
                 href={href({ date: addDays(date, 1) })}
-                className={buttonClass("secondary", "px-3")}
+                className={iconButtonClass()}
                 aria-label="Jour suivant"
               >
                 <ChevronRight aria-hidden="true" />
               </Link>
-            </>
+            </div>
           )}
         </div>
 
@@ -238,19 +226,6 @@ export default async function DayPage({ params, searchParams }: Props) {
         </nav>
 
         <ReservationList rows={visible} groupByDate={allDates} slug={slug} now={now} />
-
-        <details className="group lg:hidden">
-          <summary
-            className={buttonClass(
-              "secondary",
-              "w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-            )}
-          >
-            <CalendarDays aria-hidden="true" />
-            Calendrier
-          </summary>
-          <Card className="mt-2">{calendar}</Card>
-        </details>
       </div>
 
       <aside className="hidden space-y-4 lg:block">
@@ -267,6 +242,10 @@ export default async function DayPage({ params, searchParams }: Props) {
       </aside>
     </div>
   );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
 }
 
 function ReservationList({

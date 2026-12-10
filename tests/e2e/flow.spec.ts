@@ -161,6 +161,15 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(nav.getByRole("link", { name: "Intégration" })).toHaveCount(0);
     expect((await resto.request.get("/app/maison-l/integration")).status()).toBe(404);
     await expect(resto.getByRole("link", { name: /en attente/ })).toHaveCount(0);
+    // On a phone, the calendar opens from the button next to the day (no "Aujourd'hui", nothing at the bottom).
+    await expect(resto.getByText("Aujourd'hui", { exact: true })).toHaveCount(0);
+    await resto.getByLabel("Calendrier").click();
+    await resto.locator("details[open]").getByLabel("Mois suivant").click();
+    await resto.waitForURL(/[?&]m=\d{4}-\d{2}/);
+    const firstOfMonth = resto.locator("details[open] a[aria-label]").filter({ hasText: /^1$/ });
+    await firstOfMonth.click();
+    await resto.waitForURL(/[?&]date=\d{4}-\d{2}-01/);
+    await expect(resto.locator("details[open]")).toHaveCount(0);
     await resto.goto(`/app/maison-l?date=${TUESDAY}`);
     await resto.getByText("Camille Martin").first().click();
     await expect(resto.getByText("Confirmée").first()).toBeVisible();

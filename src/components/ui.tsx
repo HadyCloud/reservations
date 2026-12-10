@@ -51,6 +51,14 @@ export function buttonClass(variant: ButtonVariant = "primary", className?: stri
   );
 }
 
+/** Square icon-only button with the secondary look (‹ › arrows, calendar): 40 px on phones, 44 px above. */
+export function iconButtonClass(className?: string): string {
+  return cx(
+    "inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-field text-ink shadow-[0_1px_2px_rgb(60_32_24/0.06)] transition-colors hover:border-line-strong hover:bg-surface-2 sm:size-11 [&_svg]:size-4 [&_svg]:shrink-0",
+    className,
+  );
+}
+
 export function Label({ className, ...props }: ComponentProps<"label">) {
   // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is passed by callers
   return <label className={cx("mb-1.5 block text-sm font-semibold text-ink", className)} {...props} />;
