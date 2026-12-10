@@ -27,7 +27,7 @@ Emails through each restaurant's Brevo account. No other service.
 | `src/app/api/r/[slug]` | Availability and booking API used by the form |
 | `src/app/app/[slug]` | Restaurant space |
 | `src/app/admin` | Platform admin |
-| `src/app/globals.css`, `src/components/ui.tsx` | Design ("Bordeaux & crème"): colour tokens with their dark values (following the device), shared components. The public form keeps the restaurant's colours |
+| `src/app/globals.css`, `src/components/ui.tsx` | Design ("Bordeaux & crème"): colour tokens (linen background, cream sections, bordeaux accents), shared components. The public form keeps the restaurant's colours |
 | `src/lib/slots.ts`, `capacity.ts` | Bookable times and capacity (pure, unit-tested) |
 | `src/lib/repo.ts` | All SQL; every business query is scoped by `restaurant_id` |
 | `migrations/` | D1 schema (applied on every deploy) |

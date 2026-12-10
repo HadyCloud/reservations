@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 /**
  * Small design system for the dashboard (server-safe: no hooks). Colours are the "Bordeaux & crème" tokens
- * of globals.css (canvas, surface, ink, brand…), which switch to their dark values with the device.
+ * of globals.css: linen canvas, cream surface (sections), white field (inputs), ink, brand…
  */
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
@@ -36,8 +36,8 @@ const buttonStyles = {
   accent:
     "bg-ok-strong text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.2)] hover:brightness-110",
   secondary:
-    "border border-line bg-surface text-ink shadow-[0_1px_2px_rgb(34_26_30/0.06)] hover:border-line-strong hover:bg-surface-2",
-  danger: "border border-bad-line bg-surface text-bad-ink hover:bg-bad-soft",
+    "border border-line bg-field text-ink shadow-[0_1px_2px_rgb(60_32_24/0.06)] hover:border-line-strong hover:bg-surface-2",
+  danger: "border border-bad-line bg-field text-bad-ink hover:bg-bad-soft",
   ghost: "text-ink-2 hover:bg-surface-3",
 } as const;
 export type ButtonVariant = keyof typeof buttonStyles;
@@ -57,7 +57,7 @@ export function Label({ className, ...props }: ComponentProps<"label">) {
 }
 
 export const inputClass =
-  "block w-full min-h-11 rounded-xl border border-line-strong bg-surface px-3 py-2 text-[0.95rem] text-ink placeholder:text-muted shadow-[inset_0_1px_2px_rgb(34_26_30/0.05)] transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none";
+  "block w-full min-h-11 rounded-xl border border-line-strong bg-field px-3 py-2 text-[0.95rem] text-ink placeholder:text-muted shadow-[inset_0_1px_2px_rgb(34_26_30/0.05)] transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none";
 
 export function Field({
   label,

@@ -5,12 +5,7 @@ import type { Viewport } from "next";
 const GOLD = "#e3c27a";
 
 /** Browser bar colour on phones, matching the bordeaux top bar (export it as `viewport` from a layout or page). */
-export const APP_VIEWPORT: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#5e1a32" },
-    { media: "(prefers-color-scheme: dark)", color: "#2a1019" },
-  ],
-};
+export const APP_VIEWPORT: Viewport = { themeColor: "#6d203d" };
 
 /** Ghost link of the bordeaux top bar (Admin, Changer de restaurant, Déconnexion). */
 export const headerLinkClass =
@@ -21,8 +16,8 @@ export function BrandMark({ className }: { className?: string }) {
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="brand-mark-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9a3557" />
-          <stop offset="1" stopColor="#4e1429" />
+          <stop offset="0" stopColor="#ad4669" />
+          <stop offset="1" stopColor="#6d203d" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="16" fill="url(#brand-mark-bg)" />

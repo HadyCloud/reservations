@@ -13,32 +13,35 @@
 }
 
 /*
- * Design tokens of the dashboard, the admin and the sign-in pages ("Bordeaux & crème"), light then dark
- * (following the device). Only pages wrapped in .app-shell use them: the public booking form (.resa) keeps
- * the colours of the restaurant's website. Text pairs are ≥ 4.5:1, field borders ≥ 3:1.
+ * Design tokens of the dashboard, the admin and the sign-in pages ("Bordeaux & crème"): linen background,
+ * cream sections, white fields, bordeaux accents. Always light, whatever the device's setting. Only pages
+ * wrapped in .app-shell use them: the public booking form (.resa) keeps the colours of the restaurant's
+ * website. Text pairs are ≥ 4.5:1, field borders ≥ 3:1.
  */
 :root {
   --font-app: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial,
     sans-serif;
-  --canvas: #f7f2ec;
-  --surface: #ffffff;
-  --surface-2: #faf6f1;
-  --surface-3: #f1e9e0;
-  --line: #e9e0d5;
-  --line-strong: #9c8b92;
+  --canvas: #f1e9de;
+  --surface: #fcf8f1;
+  /* Inputs and secondary buttons: white paper on the cream sections. */
+  --field: #ffffff;
+  --surface-2: #f6efe5;
+  --surface-3: #ece2d5;
+  --line: #e3d7c7;
+  --line-strong: #9a8990;
   --ink: #221a1e;
   --ink-2: #4a3f44;
-  --muted: #6e6167;
-  --brand: #7a2442;
-  --brand-strong: #5e1a32;
-  --brand-soft: #f6e8ec;
-  --brand-ink: #6a1d38;
+  --muted: #695c62;
+  --brand: #8e2d50;
+  --brand-strong: #74233f;
+  --brand-soft: #f7e6ec;
+  --brand-ink: #7a2644;
   --on-brand: #ffffff;
-  --focus: #7a2442;
+  --focus: #8e2d50;
   --gold: #e3c27a;
   --gold-ink: #2a1a05;
-  --header-from: #4e1429;
-  --header-to: #8a2c4d;
+  --header-from: #6d203d;
+  --header-to: #a03c60;
   --ok: #2f8a5b;
   --ok-strong: #237a4e;
   --ok-soft: #e6f3ea;
@@ -54,52 +57,15 @@
   --bad-line: #f0c3be;
   --done-soft: #f1ebe5;
   --done-ink: #5b4f54;
-  --shadow-card-value: 0 1px 2px rgb(34 26 30 / 0.04), 0 10px 30px -14px rgb(34 26 30 / 0.16);
+  --shadow-card-value: 0 1px 2px rgb(60 32 24 / 0.05), 0 10px 30px -14px rgb(90 44 34 / 0.2);
   --shadow-pop-value: 0 1px 2px rgb(34 26 30 / 0.06), 0 24px 60px -20px rgb(46 10 24 / 0.55);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #141011;
-    --surface: #1d1719;
-    --surface-2: #241d20;
-    --surface-3: #2d2528;
-    --line: #3a3034;
-    --line-strong: #6f6166;
-    --ink: #f4ecef;
-    --ink-2: #d9cdd2;
-    --muted: #a89aa0;
-    --brand: #a93e62;
-    --brand-strong: #8a2f4f;
-    --brand-soft: #3a1e28;
-    --brand-ink: #f2b8ca;
-    --focus: #f2b8ca;
-    --header-from: #2a1019;
-    --header-to: #4a1a2c;
-    --ok: #4fb383;
-    --ok-strong: #267d51;
-    --ok-soft: #15301f;
-    --ok-ink: #8fd9ae;
-    --ok-line: #2a5a3d;
-    --warn: #e6ad3b;
-    --warn-soft: #38290b;
-    --warn-ink: #f2c66b;
-    --warn-line: #6b5016;
-    --bad: #e0614d;
-    --bad-soft: #3b1714;
-    --bad-ink: #f4a49a;
-    --bad-line: #6e2c25;
-    --done-soft: #2d2528;
-    --done-ink: #cbbfc4;
-    --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -14px rgb(0 0 0 / 0.6);
-    --shadow-pop-value: 0 1px 2px rgb(0 0 0 / 0.5), 0 24px 60px -20px rgb(0 0 0 / 0.8);
-  }
 }
 
 @theme inline {
   --font-ui: var(--font-app);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-field: var(--field);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
   --color-line: var(--line);
@@ -139,11 +105,6 @@
   html:has(.app-shell) {
     background-color: var(--canvas);
   }
-  @media (prefers-color-scheme: dark) {
-    html:has(.app-shell) {
-      color-scheme: dark;
-    }
-  }
   .app-shell ::selection {
     background-color: var(--brand-soft);
     color: var(--brand-ink);
@@ -169,13 +130,8 @@
     font-family: var(--font-app);
     -webkit-tap-highlight-color: transparent;
   }
-  @media (prefers-color-scheme: dark) {
-    .app-shell {
-      color-scheme: dark;
-    }
-  }
 
-  /* Top bar of the restaurant space and the admin: deep bordeaux with a soft golden light. */
+  /* Top bar of the restaurant space and the admin: bordeaux with a soft golden light. */
   .app-header {
     background:
       radial-gradient(120% 160% at 0% 0%, rgb(227 194 122 / 0.16), transparent 55%),

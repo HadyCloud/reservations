@@ -100,7 +100,7 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
                 type="color"
                 value={look[k]}
                 onChange={(e) => set(k, e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-xl border border-line-strong bg-surface p-1"
+                className="h-11 w-full cursor-pointer rounded-xl border border-line-strong bg-field p-1"
               />
             </div>
           ))}
