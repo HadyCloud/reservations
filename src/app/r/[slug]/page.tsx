@@ -5,6 +5,7 @@ import { canEmail } from "@/lib/email";
 import { db, turnstileSiteKey } from "@/lib/env";
 import { getRestaurantBySlug } from "@/lib/repo";
 import { firstBookableDate } from "@/lib/slots";
+import { specialDates, specialOn } from "@/lib/special";
 import { parseTheme, readableOn } from "@/lib/theme";
 import { addDays, zonedNow } from "@/lib/time";
 import { parseLang } from "@/lib/validation";
@@ -31,6 +32,11 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const embed = sp.embed === "1";
   const now = zonedNow(new Date(), restaurant.timezone);
   const today = now.date;
+  const maxDate = addDays(today, restaurant.settings.maxAdvanceDays);
+  // The special-night button ("Open Wings") only shows when dates are coming up.
+  const special = specialOn(restaurant.settings)
+    ? await specialDates(db(), restaurant.id, today, maxDate)
+    : [];
   const style = {
     "--resa-accent": theme.accent,
     "--resa-accent-fg": readableOn(theme.accent),
@@ -55,8 +61,19 @@ export default async function BookingPage({ params, searchParams }: Props) {
       }}
       today={today}
       initialDate={firstBookableDate(restaurant.hours, restaurant.settings, now)}
-      maxDate={addDays(today, restaurant.settings.maxAdvanceDays)}
+      maxDate={maxDate}
       siteKey={turnstileSiteKey()}
+      special={
+        special.length
+          ? {
+              label: restaurant.settings.special.label,
+              description: restaurant.settings.special.description,
+              open: restaurant.settings.special.open,
+              close: restaurant.settings.special.close,
+              dates: special,
+            }
+          : null
+      }
     />
   );
 

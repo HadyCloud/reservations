@@ -40,6 +40,8 @@ export const bookingRequestSchema = z
     note: z.string().trim().max(500).optional().default(""),
     lang: z.enum(LANGS).default("fr"),
     turnstileToken: z.string().max(4096).optional().default(""),
+    /** Booked with the restaurant's special-night button ("Open Wings"). */
+    special: z.boolean().optional().default(false),
     /** Honeypot: humans never see this field. */
     company: z.string().max(0).optional().default(""),
   })

@@ -12,20 +12,47 @@ import {
   rateLimit,
   upsertCustomer,
 } from "./repo";
-import { isWithinBookingWindow, slotsForDate, windowsFor } from "./slots";
+import type { ServiceWindow } from "./settings";
+import { isWithinBookingWindow, type Slot, slotsForDate, windowsFor } from "./slots";
+import { inSpecialHours, isSpecialDate, specialOn, specialSlots, specialWindow } from "./special";
 import { toMinutes, zonedNow } from "./time";
 import { verifyTurnstile } from "./turnstile";
 import type { BookingRequest, Lang } from "./validation";
 
 export type AvailableSlot = { time: string; service: number; available: boolean };
 
-export async function availability(r: Restaurant, date: string, partySize: number) {
-  const now = zonedNow(new Date(), r.timezone);
+/**
+ * Times offered on a date. Regular booking: the opening hours, minus the special night's hours on a special
+ * date (those are kept for the special night). Special booking: the special night's hours, on its dates only.
+ */
+export async function offeredSlots(
+  r: Restaurant,
+  date: string,
+  special: boolean,
+): Promise<{ slots: Slot[]; windows: ServiceWindow[]; specialDay: boolean }> {
+  const specialDay = specialOn(r.settings) && (await isSpecialDate(db(), r.id, date));
+  if (special) {
+    return specialDay
+      ? { slots: specialSlots(r.settings), windows: [specialWindow(r.settings.special)], specialDay }
+      : { slots: [], windows: [], specialDay };
+  }
   const slots = slotsForDate(date, r.hours, r.settings);
+  return {
+    slots: specialDay ? slots.filter((s) => !inSpecialHours(r.settings.special, s.min)) : slots,
+    windows: windowsFor(date, r.hours),
+    specialDay,
+  };
+}
+
+export async function availability(r: Restaurant, date: string, partySize: number, special = false) {
+  const now = zonedNow(new Date(), r.timezone);
+  const { slots, windows, specialDay } = await offeredSlots(r, date, special);
   const holds = slots.length ? await holdsForDay(db(), r.id, date) : [];
   return {
     date,
-    windows: windowsFor(date, r.hours),
+    windows,
+    /** A special night that day (regular bookings: its hours are not offered). */
+    specialDay,
     slots: slots.map<AvailableSlot>((s) => ({
       time: s.time,
       service: s.service,
@@ -55,9 +82,11 @@ export async function createWebBooking(
 
   const startMin = toMinutes(req.time);
   const now = zonedNow(new Date(), r.timezone);
-  const bookable = slotsForDate(req.date, r.hours, r.settings).some((s) => s.min === startMin);
-  if (!bookable || !isWithinBookingWindow(req.date, startMin, now, r.settings))
+  const { slots, specialDay } = await offeredSlots(r, req.date, req.special);
+  if (!slots.some((s) => s.min === startMin) || !isWithinBookingWindow(req.date, startMin, now, r.settings))
     return { ok: false, error: "slot" };
+  const special =
+    specialDay && inSpecialHours(r.settings.special, startMin) ? r.settings.special.label : null;
 
   // Anti-abuse: at most 3 upcoming online bookings (requests or confirmed) per phone number or email.
   const upcomingForContact = await database
@@ -85,6 +114,7 @@ export async function createWebBooking(
       lang: req.lang,
       status,
       source: "web",
+      special,
     },
     r.capacity,
   );
@@ -102,6 +132,7 @@ export async function createWebBooking(
     partySize: req.partySize,
     note: req.note,
     lang: req.lang,
+    special,
   };
   afterResponse(
     Promise.all([
@@ -143,6 +174,7 @@ export async function notifyCustomer(
         partySize: res.party_size,
         note: res.note,
         lang: (res.lang as Lang) ?? "fr",
+        special: res.special,
       },
       reason,
     ),

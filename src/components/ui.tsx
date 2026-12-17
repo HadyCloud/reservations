@@ -124,6 +124,8 @@ const badgeStyles = {
   cancelled: "bg-bad-soft text-bad-ink ring-bad-line",
   no_show: "bg-ink text-canvas ring-ink",
   neutral: "bg-surface-3 text-ink-2 ring-line",
+  /** Special night ("Open Wings"). */
+  special: "bg-gold/30 text-gold-ink ring-gold",
 } as const;
 
 export function Badge({

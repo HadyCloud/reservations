@@ -200,6 +200,35 @@
   opacity: 0.6;
   cursor: progress;
 }
+/* Two-choice switch of the form when the restaurant has special nights: "Réservation classique" | "Open Wings". */
+.resa-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--resa-line);
+  border-radius: var(--resa-radius);
+  background: var(--resa-field);
+}
+.resa-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: calc(var(--resa-radius) * 0.75);
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+.resa-seg.is-on {
+  background: var(--resa-accent);
+  color: var(--resa-accent-fg);
+}
+.resa-seg:has(input:focus-visible) {
+  outline: 2px solid var(--resa-accent);
+  outline-offset: 2px;
+}
 .resa-error {
   color: #c0261a;
   font-size: 0.8125rem;

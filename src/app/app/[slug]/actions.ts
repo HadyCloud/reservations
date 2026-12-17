@@ -17,8 +17,9 @@ import {
   upsertCustomer,
 } from "@/lib/repo";
 import { hoursSchema, settingsSchema } from "@/lib/settings";
+import { addSpecialDate, removeSpecialDate, specialLabelFor, specialOn } from "@/lib/special";
 import type { Status } from "@/lib/status";
-import { toMinutes } from "@/lib/time";
+import { addDays, isDate, toMinutes, zonedNow } from "@/lib/time";
 import { staffBookingSchema } from "@/lib/validation";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
@@ -180,6 +181,8 @@ export async function createReservationAction(
     lang: b.lang,
     status: "confirmed",
     source: "phone",
+    // A booking during a special night's hours belongs to it ("Open Wings").
+    special: await specialLabelFor(database, restaurant, b.date, startMin),
   });
   await logEvent(database, id, user.id, "created", { source: "phone" });
   if (b.email && str(data, "notify") === "1") {
@@ -229,10 +232,22 @@ export async function updateReservationAction(
       .bind(b.firstName, b.lastName, b.email, restaurant.id, current.customer_id),
     database
       .prepare(
-        `UPDATE reservations SET date = ?, start_min = ?, party_size = ?, note = NULLIF(?, ''), updated_at = datetime('now')
+        `UPDATE reservations SET date = ?, start_min = ?, party_size = ?, note = NULLIF(?, ''), special = ?,
+           updated_at = datetime('now')
          WHERE restaurant_id = ? AND id = ?`,
       )
-      .bind(b.date, startMin, b.partySize, b.note, restaurant.id, id),
+      .bind(
+        b.date,
+        startMin,
+        b.partySize,
+        b.note,
+        // Moved to another day or time: it belongs to the special night there, if any.
+        b.date !== current.date || startMin !== current.start_min
+          ? await specialLabelFor(database, restaurant, b.date, startMin)
+          : current.special,
+        restaurant.id,
+        id,
+      ),
   ]);
   await logEvent(database, id, user.id, "updated", {
     before: { date: current.date, start_min: current.start_min, party_size: current.party_size },
@@ -281,6 +296,7 @@ export async function settingsAction(slug: string, _: ActionState, data: FormDat
     // Set in the platform admin only: kept as they are.
     thankYou: restaurant.settings.thankYou,
     reviewUrl: restaurant.settings.reviewUrl,
+    special: restaurant.settings.special,
   });
   if (!settings.success) return fail("Vérifiez les réglages de réservation.");
   let hoursJson: unknown;
@@ -307,4 +323,38 @@ export async function settingsAction(slug: string, _: ActionState, data: FormDat
     .run();
   refresh(slug);
   return ok("Réglages enregistrés.");
+}
+
+/** Special nights (button set in the platform admin): the owner adds a date. */
+export async function addSpecialDateAction(
+  slug: string,
+  _: ActionState,
+  data: FormData,
+): Promise<ActionState> {
+  const { restaurant, role } = await requireRestaurant(slug);
+  if (role === "staff") return fail("Seul le responsable du restaurant peut ajouter une date.");
+  if (!specialOn(restaurant.settings)) return fail("Ce bouton n'est pas activé pour votre restaurant.");
+  const date = str(data, "date");
+  const today = zonedNow(new Date(), restaurant.timezone).date;
+  if (!isDate(date)) return fail("Choisissez une date.");
+  if (date < today) return fail("Cette date est déjà passée.");
+  if (date > addDays(today, 366)) return fail("Choisissez une date dans l'année qui vient.");
+  await addSpecialDate(db(), restaurant.id, date);
+  refresh(slug);
+  return ok("Date ajoutée.");
+}
+
+/** Removes a special date; bookings already made for it keep their label. */
+export async function removeSpecialDateAction(
+  slug: string,
+  date: string,
+  _: ActionState,
+  _data: FormData,
+): Promise<ActionState> {
+  const { restaurant, role } = await requireRestaurant(slug);
+  if (role === "staff") return fail("Seul le responsable du restaurant peut retirer une date.");
+  if (!isDate(date)) return fail("Date invalide.");
+  await removeSpecialDate(db(), restaurant.id, date);
+  refresh(slug);
+  return ok("Date retirée.");
 }

@@ -2,7 +2,7 @@ import { HoursEditor } from "@/components/HoursEditor";
 import { Card, Field, SelectField, TextArea } from "@/components/ui";
 import { formatPhone } from "@/lib/phone";
 import type { Restaurant } from "@/lib/repo";
-import type { WeekHours } from "@/lib/settings";
+import { DEFAULT_SPECIAL, type WeekHours } from "@/lib/settings";
 
 const LUNCH = { open: "12:00", close: "15:00" };
 const DINNER = { open: "19:00", close: "23:00" };
@@ -200,6 +200,57 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
           placeholder="https://g.page/r/…/review"
           hint="Fiche Google du restaurant → « Demander des avis » → copier le lien."
         />
+      </Card>
+
+      <Card className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Bouton spécial</h2>
+          <p className="mt-1 text-sm text-muted">
+            Pour des soirées à part, pas tous les jours (ex. « Open Wings »). Le formulaire affiche alors un
+            choix « Réservation classique » | « Open Wings » dès qu&apos;une date est à venir, et le
+            restaurateur ajoute ses dates dans ses Réglages. Ces jours-là, pendant ces horaires, seules ces
+            réservations sont possibles. Le bouton peut être renommé pour autre chose (brunch, karaoké…).
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <input
+            type="checkbox"
+            name="special_enabled"
+            value="1"
+            defaultChecked={Boolean(r?.settings.special.enabled)}
+            className="size-4"
+          />
+          Activer le bouton spécial
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Nom du bouton"
+            name="special_label"
+            maxLength={40}
+            defaultValue={r?.settings.special.label ?? ""}
+            placeholder="Open Wings"
+          />
+          <Field
+            label="Description courte (facultatif)"
+            name="special_description"
+            maxLength={160}
+            defaultValue={r?.settings.special.description ?? ""}
+            placeholder="Ailes de poulet à volonté"
+            hint="Affichée sous le bouton quand le client le choisit."
+          />
+          <Field
+            label="Début"
+            name="special_open"
+            type="time"
+            defaultValue={r?.settings.special.open ?? DEFAULT_SPECIAL.open}
+          />
+          <Field
+            label="Fin"
+            name="special_close"
+            type="time"
+            defaultValue={r?.settings.special.close ?? DEFAULT_SPECIAL.close}
+          />
+        </div>
       </Card>
     </>
   );

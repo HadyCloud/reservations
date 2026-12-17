@@ -75,6 +75,8 @@ export type BookingInfo = {
   partySize: number;
   note?: string | null;
   lang: Lang;
+  /** Special night ("Open Wings") the booking belongs to. */
+  special?: string | null;
 };
 
 export type CustomerEmailKind = "received" | "confirmed" | "declined" | "updated" | "cancelled";
@@ -97,6 +99,7 @@ export function customerEmail(kind: CustomerEmailKind, b: BookingInfo, reason?: 
     cancelled: s.cancelledIntro,
   }[kind];
   const rows: Row[] = [
+    ...(b.special ? [[s.offer, b.special] as Row] : []),
     [s.when, formatDate(b.date, b.lang)],
     [s.at, formatTime(b.startMin, b.lang)],
     [s.guests, String(b.partySize)],
@@ -123,6 +126,7 @@ export function restaurantNewBookingEmail(
   const what = confirmed ? "réservation" : "demande";
   const title = `Nouvelle ${what} : ${fullName(b.firstName, b.lastName)}, ${b.partySize} pers.`;
   const rows: Row[] = [
+    ...(b.special ? [["Formule", b.special] as Row] : []),
     ["Date", formatDate(b.date, "fr")],
     ["Heure", formatTime(b.startMin, "fr")],
     ["Personnes", String(b.partySize)],

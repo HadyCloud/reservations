@@ -1,9 +1,15 @@
+import { Plus, Sparkles } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { HoursEditor } from "@/components/HoursEditor";
 import { Card, Field, Notice, PageTitle, SelectField } from "@/components/ui";
 import { requireRestaurant } from "@/lib/auth";
+import { db } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
-import { settingsAction } from "../actions";
+import { specialDates, specialOn } from "@/lib/special";
+import { formatDate, formatTime, zonedNow } from "@/lib/time";
+import { addSpecialDateAction, removeSpecialDateAction, settingsAction } from "../actions";
+
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
 
 export const metadata = { title: "Réglages" };
 
@@ -11,6 +17,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const { restaurant, role } = await requireRestaurant(slug);
   const s = restaurant.settings;
+  const today = zonedNow(new Date(), restaurant.timezone).date;
+  // Special nights ("Open Wings"): the button is set in the platform admin, the restaurant adds the dates.
+  const special = specialOn(s) ? await specialDates(db(), restaurant.id, today, "9999-12-31") : null;
+  const canEdit = role !== "staff";
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle>Réglages</PageTitle>
@@ -18,6 +28,66 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         <div className="mb-4">
           <Notice tone="warn">Seul le responsable du restaurant peut modifier ces réglages.</Notice>
         </div>
+      )}
+      {special && (
+        <Card className="mb-4 space-y-4">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-ink">
+              <Sparkles aria-hidden="true" className="size-5 text-brand-ink" />
+              {s.special.label}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Soirées « {s.special.label} » de {formatTime(s.special.open, "fr")} à{" "}
+              {formatTime(s.special.close, "fr")} : ces jours-là, pendant ces horaires, seules ces
+              réservations sont possibles. Le bouton n&apos;apparaît dans le formulaire que s&apos;il reste
+              une date à venir.
+            </p>
+          </div>
+          {special.length > 0 ? (
+            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-field">
+              {special.map((d) => (
+                <li key={d} className="flex items-center justify-between gap-3 px-3 py-1.5">
+                  <span className="font-semibold text-ink">{capitalize(formatDate(d, "fr"))}</span>
+                  {canEdit && (
+                    <ActionForm action={removeSpecialDateAction.bind(null, slug, d)}>
+                      <SubmitButton
+                        variant="ghost"
+                        className="min-h-9"
+                        pendingLabel="…"
+                        confirm={`Retirer le ${formatDate(d, "fr", { year: undefined })} ? Les réservations déjà prises restent.`}
+                      >
+                        Retirer
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">
+              Aucune date à venir : le bouton est caché dans le formulaire.
+            </p>
+          )}
+          {canEdit && (
+            <ActionForm
+              action={addSpecialDateAction.bind(null, slug)}
+              className="flex flex-wrap items-end gap-2"
+            >
+              <Field
+                label="Nouvelle date"
+                name="date"
+                type="date"
+                min={today}
+                required
+                className="min-w-44 flex-1"
+              />
+              <SubmitButton pendingLabel="Ajout…">
+                <Plus aria-hidden="true" />
+                Ajouter la date
+              </SubmitButton>
+            </ActionForm>
+          )}
+        </Card>
       )}
       <ActionForm action={settingsAction.bind(null, slug)} className="space-y-4">
         <Card className="space-y-2">

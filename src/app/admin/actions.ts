@@ -11,7 +11,14 @@ import { db, encryptionKey } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
 import { getRestaurantBySlug, type Restaurant } from "@/lib/repo";
 import { baseUrl } from "@/lib/request";
-import { DEFAULT_SETTINGS, hoursSchema, isHttpsUrl, settingsSchema } from "@/lib/settings";
+import {
+  DEFAULT_SETTINGS,
+  hoursSchema,
+  isHttpsUrl,
+  type Special,
+  settingsSchema,
+  specialSchema,
+} from "@/lib/settings";
 import { originOf, slugify } from "@/lib/validation";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
@@ -31,6 +38,8 @@ type Details = {
   /** "Après la visite": day-after thank-you email and the Google review link. */
   thankYou: boolean;
   reviewUrl: string;
+  /** "Bouton spécial": special nights (e.g. "Open Wings"); the restaurant adds the dates. */
+  special: Special;
 };
 
 /** Fields shared by "new restaurant" and "edit restaurant". */
@@ -77,6 +86,24 @@ function parseDetails(data: FormData): { ok: true; d: Details } | { ok: false; s
   const reviewUrl = str(data, "review_url");
   if (reviewUrl && (!isHttpsUrl(reviewUrl) || reviewUrl.length > 500))
     return { ok: false, state: fail("Lien d'avis Google invalide : il doit commencer par https://.") };
+  const special = specialSchema.safeParse({
+    enabled: str(data, "special_enabled") === "1",
+    label: str(data, "special_label"),
+    description: str(data, "special_description"),
+    open: str(data, "special_open") || DEFAULT_SETTINGS.special.open,
+    close: str(data, "special_close") || DEFAULT_SETTINGS.special.close,
+  });
+  if (!special.success) {
+    const issue = special.error.issues[0];
+    return {
+      ok: false,
+      state: fail(
+        issue?.path[0] === "label"
+          ? "Bouton spécial : donnez-lui un nom (ex. Open Wings)."
+          : "Bouton spécial : vérifiez l'heure de début et de fin.",
+      ),
+    };
+  }
   return {
     ok: true,
     d: {
@@ -92,6 +119,7 @@ function parseDetails(data: FormData): { ok: true; d: Details } | { ok: false; s
       brevoKey,
       thankYou: str(data, "thank_you") === "1",
       reviewUrl,
+      special: special.data,
     },
   };
 }
@@ -150,6 +178,7 @@ export async function createRestaurantAction(_: ActionState, data: FormData): Pr
     durationMin: duration.success ? duration.data : DEFAULT_SETTINGS.durationMin,
     thankYou: d.thankYou,
     reviewUrl: d.reviewUrl,
+    special: d.special,
   };
   await database
     .prepare(
@@ -218,7 +247,12 @@ export async function updateRestaurantAction(
       d.emailFrom,
       d.emailFromName,
       brevoEnc,
-      JSON.stringify({ ...restaurant.settings, thankYou: d.thankYou, reviewUrl: d.reviewUrl }),
+      JSON.stringify({
+        ...restaurant.settings,
+        thankYou: d.thankYou,
+        reviewUrl: d.reviewUrl,
+        special: d.special,
+      }),
       str(data, "active") === "1" ? 1 : 0,
       restaurant.id,
     )

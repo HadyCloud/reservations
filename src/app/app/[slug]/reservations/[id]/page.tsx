@@ -127,7 +127,10 @@ export default async function ReservationPage({ params, searchParams }: Props) {
               {r.source === "phone" ? "Prise par le restaurant" : "Demande en ligne"}
             </p>
           </div>
-          <Badge tone={status}>{STATUS_LABELS[status]}</Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {r.special && <Badge tone="special">{r.special}</Badge>}
+            <Badge tone={status}>{STATUS_LABELS[status]}</Badge>
+          </div>
         </div>
 
         {r.note && (

@@ -29,12 +29,21 @@ export function closeMinutes(w: ServiceWindow): number {
 export function slotsForDate(date: string, hours: WeekHours, settings: Settings): Slot[] {
   const slots: Slot[] = [];
   windowsFor(date, hours).forEach((w, service) => {
-    const last = closeMinutes(w) - settings.lastSlotBeforeCloseMin;
-    for (let min = toMinutes(w.open); min <= last && min < 1440; min += settings.slotStepMin) {
-      if (!slots.some((s) => s.min === min)) slots.push({ min, time: fromMinutes(min), service });
+    for (const slot of slotsInWindow(w, settings, service)) {
+      if (!slots.some((s) => s.min === slot.min)) slots.push(slot);
     }
   });
   return slots.sort((a, b) => a.min - b.min);
+}
+
+/** Bookable times of one window (a service, or a special night), with the restaurant's step and last-slot rule. */
+export function slotsInWindow(w: ServiceWindow, settings: Settings, service = 0): Slot[] {
+  const slots: Slot[] = [];
+  const last = closeMinutes(w) - settings.lastSlotBeforeCloseMin;
+  for (let min = toMinutes(w.open); min <= last && min < 1440; min += settings.slotStepMin) {
+    slots.push({ min, time: fromMinutes(min), service });
+  }
+  return slots;
 }
 
 /** Customers only ever see two moments of the day: before 16:00 is "Midi", from 16:00 on "Soir". */

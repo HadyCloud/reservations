@@ -54,6 +54,11 @@ Emails through each restaurant's Brevo account. No other service.
   email carries a signed unsubscribe link, confirmed with a button so that mail scanners cannot trigger it. The
   restaurateur only sees "Client remercié par email" in the booking's history, and the booking form's privacy note
   mentions the email when it is on. It needs the `PUBLIC_URL` secret (links in the email).
+- **Special nights** (admin → restaurant sheet → *Bouton spécial*, e.g. "Open Wings"): the admin names the button and
+  sets its hours once; the restaurant owner adds the dates in Réglages. As long as a date is coming up, the form
+  shows a choice "Réservation classique | Open Wings": the special one lists only those dates and the night's times.
+  On those dates, during those hours, only special bookings are taken (lunch stays regular); they share the
+  restaurant's capacity and carry the night's name (badge in the restaurant space, "Formule" line in the emails).
 - **GDPR**: customers with no booking for 3 years are anonymised by a monthly cron (1st of the month, 03:00 UTC).
 
 ## Local development

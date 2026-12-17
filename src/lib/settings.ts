@@ -7,6 +7,29 @@ export type WeekHours = Record<Weekday, ServiceWindow[]>;
 
 export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 0]; // display order, Monday first
 
+/**
+ * The restaurant's custom booking button for special nights (e.g. "Open Wings"), set in the platform admin.
+ * The restaurant adds the dates (special_dates); on those dates its hours are kept for the special night.
+ */
+export type Special = {
+  enabled: boolean;
+  /** Name of the button and of the night, as the customer reads it. */
+  label: string;
+  /** One line shown under the button ("" = none). */
+  description: string;
+  /** Hours of every special night. */
+  open: string;
+  close: string;
+};
+
+export const DEFAULT_SPECIAL: Special = {
+  enabled: false,
+  label: "",
+  description: "",
+  open: "19:00",
+  close: "23:00",
+};
+
 export type Settings = {
   /** How long a table is held. */
   durationMin: number;
@@ -26,6 +49,8 @@ export type Settings = {
   thankYou: boolean;
   /** The restaurant's "write a Google review" link, shown in the thank-you email ("" = none). */
   reviewUrl: string;
+  /** Custom button for special nights (platform admin). */
+  special: Special;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,7 +63,22 @@ export const DEFAULT_SETTINGS: Settings = {
   autoConfirm: true,
   thankYou: false,
   reviewUrl: "",
+  special: DEFAULT_SPECIAL,
 };
+
+export const specialSchema = z
+  .object({
+    enabled: z.boolean(),
+    label: z.string().trim().max(40),
+    description: z.string().trim().max(160),
+    open: z.string().refine(isTime, "Heure invalide"),
+    close: z.string().refine(isTime, "Heure invalide"),
+  })
+  .refine((v) => !v.enabled || v.label.length >= 2, { message: "Nom du bouton obligatoire", path: ["label"] })
+  .refine((v) => toMinutes(v.open) !== toMinutes(v.close), {
+    message: "Début et fin identiques",
+    path: ["close"],
+  });
 
 export const settingsSchema = z.object({
   durationMin: z.coerce.number().int().min(15).max(480),
@@ -60,6 +100,7 @@ export const settingsSchema = z.object({
     .string()
     .max(500)
     .refine((v) => v === "" || isHttpsUrl(v), "Adresse https attendue"),
+  special: specialSchema,
 });
 
 /** An absolute https:// address (used for the Google review link). */

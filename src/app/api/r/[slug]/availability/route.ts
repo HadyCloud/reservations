@@ -13,7 +13,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   }
   const restaurant = await getRestaurantBySlug(db(), slug);
   if (!restaurant?.active) return Response.json({ error: "not_found" }, { status: 404 });
-  return Response.json(await availability(restaurant, date, party), {
+  const special = url.searchParams.get("special") === "1";
+  return Response.json(await availability(restaurant, date, party, special), {
     headers: { "Cache-Control": "no-store" },
   });
 }

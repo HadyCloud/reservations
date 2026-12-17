@@ -3,11 +3,20 @@
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { strings } from "@/lib/i18n";
 import { openingHoursLine, periodOf } from "@/lib/slots";
-import { formatTime, toMinutes } from "@/lib/time";
+import { formatDate, formatTime, toMinutes } from "@/lib/time";
 import type { Lang } from "@/lib/validation";
 
 type Slot = { time: string; service: number; available: boolean };
-type Availability = { date: string; windows: { open: string; close: string }[]; slots: Slot[] };
+type Availability = {
+  date: string;
+  windows: { open: string; close: string }[];
+  /** A special night that day (regular mode: its hours are not offered). */
+  specialDay?: boolean;
+  slots: Slot[];
+};
+/** The restaurant's special-night button ("Open Wings"), when dates are coming up. */
+type Special = { label: string; description: string; open: string; close: string; dates: string[] };
+type Mode = "regular" | "special";
 type Field = "name" | "phone" | "email" | "date" | "time" | "partySize" | "note";
 
 type Props = {
@@ -28,6 +37,7 @@ type Props = {
   initialDate: string;
   maxDate: string;
   siteKey: string | null;
+  special: Special | null;
 };
 
 declare global {
@@ -74,9 +84,23 @@ function Required() {
   );
 }
 
-export function BookingForm({ slug, lang, embed, restaurant, today, initialDate, maxDate, siteKey }: Props) {
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+export function BookingForm({
+  slug,
+  lang,
+  embed,
+  restaurant,
+  today,
+  initialDate,
+  maxDate,
+  siteKey,
+  special,
+}: Props) {
   const s = strings(lang);
   const id = useId();
+  const [mode, setMode] = useState<Mode>("regular");
+  const isSpecial = mode === "special" && special !== null;
   const [date, setDate] = useState(initialDate);
   const [party, setParty] = useState("2");
   const [time, setTime] = useState("");
@@ -104,9 +128,10 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     if (!date || isGroup) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/r/${slug}/availability?date=${date}&party=${partySize}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/r/${slug}/availability?date=${date}&party=${partySize}${isSpecial ? "&special=1" : ""}`,
+        { cache: "no-store" },
+      );
       const data = (await res.json()) as Availability;
       setAvail(res.ok ? data : null);
       setTime((t) => (data.slots?.some((x) => x.time === t && x.available) ? t : ""));
@@ -116,7 +141,14 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     } finally {
       setLoading(false);
     }
-  }, [date, isGroup, partySize, slug, s.errors.network]);
+  }, [date, isGroup, partySize, slug, isSpecial, s.errors.network]);
+
+  // Special night: only its dates can be picked (the first one by default).
+  function switchMode(next: Mode) {
+    setMode(next);
+    setTime("");
+    if (next === "special" && special && !special.dates.includes(date)) setDate(special.dates[0] ?? date);
+  }
 
   useEffect(() => {
     void load();
@@ -183,6 +215,7 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
           partySize,
           lang,
           turnstileToken: token,
+          special: isSpecial,
         }),
       });
       if (res.ok) {
@@ -261,14 +294,25 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
 
   const windows = avail?.windows ?? [];
   // Only the times that can still be booked, under "Midi" and "Soir": how the restaurant splits its
-  // services is its own business, customers never see "Service 1, 2…".
-  const periods = (["lunch", "dinner"] as const).map((period) => ({
-    label: period === "lunch" ? s.lunch : s.dinner,
-    slots: (avail?.slots ?? []).filter((x) => x.available && periodOf(toMinutes(x.time)) === period),
-  }));
+  // services is its own business, customers never see "Service 1, 2…". A special night has its own group.
+  const periods = isSpecial
+    ? [{ label: special.label, slots: (avail?.slots ?? []).filter((x) => x.available) }]
+    : (["lunch", "dinner"] as const).map((period) => ({
+        label: period === "lunch" ? s.lunch : s.dinner,
+        slots: (avail?.slots ?? []).filter((x) => x.available && periodOf(toMinutes(x.time)) === period),
+      }));
   const hasSlots = periods.some((p) => p.slots.length > 0);
   // One span per period too: "Soir : 19h–23h", never the services' own split.
-  const hoursLine = windows.length ? openingHoursLine(windows, lang, restaurant.lastSlotBeforeCloseMin) : "";
+  const hoursLine = isSpecial
+    ? s.hoursLine(
+        [`${special.label} : ${formatTime(special.open, lang)}–${formatTime(special.close, lang)}`],
+        restaurant.lastSlotBeforeCloseMin,
+      )
+    : windows.length
+      ? openingHoursLine(windows, lang, restaurant.lastSlotBeforeCloseMin)
+      : "";
+  // Regular booking on a special night's date: its hours are kept for the special night.
+  const specialHint = !isSpecial && special && avail?.specialDay ? s.specialHint(special.label) : null;
   // One short line under the date / guests / time row explains why no time can be picked.
   const timeStatus = !date
     ? s.pickDate
@@ -280,7 +324,12 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
           ? s.noSlot
           : null;
   const timeDescribedBy =
-    [timeStatus && `${id}-time-status`, hoursLine && `${id}-hours`, errors.time && `${id}-time-err`]
+    [
+      timeStatus && `${id}-time-status`,
+      specialHint && `${id}-special-hint`,
+      hoursLine && `${id}-hours`,
+      errors.time && `${id}-time-err`,
+    ]
       .filter(Boolean)
       .join(" ") || undefined;
   const contact = restaurant.phone ?? restaurant.email;
@@ -299,23 +348,67 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
     <form onSubmit={submit} noValidate className="space-y-5">
       {!embed && <h1 className="text-2xl font-bold">{s.title}</h1>}
 
+      {special && (
+        <fieldset>
+          <legend className="sr-only">{s.modeLegend}</legend>
+          <div className="resa-segment">
+            {(["regular", "special"] as const).map((m) => (
+              <label key={m} className={`resa-seg${mode === m ? " is-on" : ""}`}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m}
+                  className="sr-only"
+                  checked={mode === m}
+                  disabled={!ready}
+                  onChange={() => switchMode(m)}
+                />
+                {m === "regular" ? s.modeRegular : special.label}
+              </label>
+            ))}
+          </div>
+          {isSpecial && special.description && (
+            <p className="mt-2 text-[0.9rem]" style={{ color: "var(--resa-muted)" }}>
+              {special.description}
+            </p>
+          )}
+        </fieldset>
+      )}
+
       <div className={`grid gap-4 ${isGroup ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
         <div>
           <label className="resa-label" htmlFor={`${id}-date`}>
             {s.date}
             <Required />
           </label>
-          <input
-            id={`${id}-date`}
-            className="resa-input"
-            type="date"
-            required
-            min={today}
-            max={maxDate}
-            value={date}
-            disabled={!ready}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          {isSpecial ? (
+            <select
+              id={`${id}-date`}
+              className="resa-input"
+              required
+              value={date}
+              disabled={!ready}
+              onChange={(e) => setDate(e.target.value)}
+            >
+              {special.dates.map((d) => (
+                <option key={d} value={d}>
+                  {capitalize(formatDate(d, lang, { year: undefined }))}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id={`${id}-date`}
+              className="resa-input"
+              type="date"
+              required
+              min={today}
+              max={maxDate}
+              value={date}
+              disabled={!ready}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          )}
         </div>
         <div>
           <label className="resa-label" htmlFor={`${id}-party`}>
@@ -388,11 +481,16 @@ export function BookingForm({ slug, lang, embed, restaurant, today, initialDate,
         </p>
       ) : (
         <>
-          {(timeStatus || hoursLine || errors.time) && (
+          {(timeStatus || specialHint || hoursLine || errors.time) && (
             <div className="-mt-2 space-y-1">
               {timeStatus && (
                 <p id={`${id}-time-status`} className="text-[0.9rem]">
                   {timeStatus}
+                </p>
+              )}
+              {specialHint && (
+                <p id={`${id}-special-hint`} className="text-[0.9rem] font-semibold">
+                  {specialHint}
                 </p>
               )}
               {hoursLine && (

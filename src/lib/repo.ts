@@ -70,6 +70,8 @@ export type ReservationRow = {
   status: Status;
   decline_reason: string | null;
   source: "web" | "phone";
+  /** Name of the special night ("Open Wings") the booking belongs to, null for a regular one. */
+  special: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -183,6 +185,8 @@ export type NewReservation = {
   lang: string;
   status: Status;
   source: "web" | "phone";
+  /** See ReservationRow.special. */
+  special: string | null;
 };
 
 /**
@@ -200,8 +204,8 @@ export async function insertReservationIfRoom(
   const row = await db
     .prepare(
       `INSERT INTO reservations
-         (restaurant_id, customer_id, date, start_min, duration_min, party_size, note, lang, status, source)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULLIF(?7, ''), ?8, ?9, ?10
+         (restaurant_id, customer_id, date, start_min, duration_min, party_size, note, lang, status, source, special)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULLIF(?7, ''), ?8, ?9, ?10, ?13
        WHERE ?6 + (
          SELECT COALESCE(MAX((
            SELECT COALESCE(SUM(h.party_size), 0) FROM reservations h
@@ -231,6 +235,7 @@ export async function insertReservationIfRoom(
       r.source,
       end,
       capacity,
+      r.special,
     )
     .first<{ id: number }>();
   return row?.id ?? null;
@@ -241,8 +246,8 @@ export async function insertReservation(db: D1Database, r: NewReservation): Prom
   const row = await db
     .prepare(
       `INSERT INTO reservations
-         (restaurant_id, customer_id, date, start_min, duration_min, party_size, note, lang, status, source)
-       VALUES (?, ?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?) RETURNING id`,
+         (restaurant_id, customer_id, date, start_min, duration_min, party_size, note, lang, status, source, special)
+       VALUES (?, ?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       r.restaurantId,
@@ -255,6 +260,7 @@ export async function insertReservation(db: D1Database, r: NewReservation): Prom
       r.lang,
       r.status,
       r.source,
+      r.special,
     )
     .first<{ id: number }>();
   if (!row) throw new Error("Insert failed");

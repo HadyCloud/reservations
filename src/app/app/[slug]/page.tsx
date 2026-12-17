@@ -1,4 +1,14 @@
-import { CalendarX2, ChevronLeft, ChevronRight, Moon, Plus, Search, Sun, Users } from "lucide-react";
+import {
+  CalendarX2,
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  Plus,
+  Search,
+  Sparkles,
+  Sun,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Calendar } from "@/components/Calendar";
@@ -9,6 +19,7 @@ import { db } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
 import { busyDays, listReservations, type ReservationWithCustomer, summarizeDay } from "@/lib/repo";
 import { periodOf } from "@/lib/slots";
+import { isSpecialDate, specialDates, specialOn } from "@/lib/special";
 import {
   displayStatus,
   FILTER_LABELS,
@@ -51,7 +62,9 @@ export default async function DayPage({ params, searchParams }: Props) {
   };
 
   const database = db();
-  const [rows, busy] = await Promise.all([
+  const specialSettings = restaurant.settings.special;
+  const withSpecial = specialOn(restaurant.settings);
+  const [rows, busy, monthSpecials, specialDay] = await Promise.all([
     listReservations(database, {
       restaurantId: restaurant.id,
       date: allDates ? null : date,
@@ -60,6 +73,9 @@ export default async function DayPage({ params, searchParams }: Props) {
       now,
     }),
     busyDays(database, restaurant.id, month),
+    // Special nights ("Open Wings"): marked in the calendar, announced on their day.
+    withSpecial ? specialDates(database, restaurant.id, `${month}-01`, `${month}-31`) : [],
+    withSpecial && !allDates ? isSpecialDate(database, restaurant.id, date) : false,
   ]);
 
   // One day: counts per tab come from the rows already loaded.
@@ -86,6 +102,7 @@ export default async function DayPage({ params, searchParams }: Props) {
       selected={allDates ? null : date}
       today={now.date}
       busy={busy}
+      special={withSpecial ? { label: specialSettings.label, dates: new Set(monthSpecials) } : undefined}
       hrefFor={(p) => (p.date ? href({ date: p.date }) : href({ month: p.month }))}
     />
   );
@@ -127,6 +144,14 @@ export default async function DayPage({ params, searchParams }: Props) {
             </div>
           )}
         </div>
+
+        {specialDay && (
+          <p className="inline-flex items-center gap-2 rounded-full bg-gold/30 px-3 py-1 text-sm font-semibold text-gold-ink ring-1 ring-gold ring-inset">
+            <Sparkles aria-hidden="true" className="size-4" />
+            {specialSettings.label} · {formatTime(specialSettings.open, "fr")}–
+            {formatTime(specialSettings.close, "fr")}
+          </p>
+        )}
 
         <search>
           <form action={base} className="flex gap-2">
@@ -315,6 +340,7 @@ function ReservationList({
                           {r.party_size} pers.
                         </span>
                         <Badge tone={status}>{STATUS_LABELS[status]}</Badge>
+                        {r.special && <Badge tone="special">{r.special}</Badge>}
                         {r.source === "phone" && <Badge>Tél.</Badge>}
                       </span>
                       <span className="mt-0.5 block truncate text-sm text-muted">

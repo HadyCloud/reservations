@@ -11,18 +11,23 @@ function shiftMonth(month: string, delta: number): string {
   return d.toISOString().slice(0, 7);
 }
 
-/** Month grid; days with bookings get a dot (amber if a request is waiting). */
+/**
+ * Month grid; days with bookings get a dot (amber if a request is waiting), special nights ("Open Wings") a
+ * golden mark in the corner.
+ */
 export function Calendar({
   month,
   selected,
   today,
   busy,
+  special,
   hrefFor,
 }: {
   month: string; // YYYY-MM
   selected: string | null;
   today: string;
   busy: Map<string, { covers: number; pending: number }>;
+  special?: { label: string; dates: Set<string> };
   hrefFor: (params: { date?: string; month?: string }) => string;
 }) {
   const [y = 2026, m = 1] = month.split("-").map(Number);
@@ -64,12 +69,13 @@ export function Calendar({
         {cells.map((date, i) => {
           if (!date) return <span key={i} />;
           const info = busy.get(date);
+          const isSpecial = special?.dates.has(date) ?? false;
           return (
             <Link
               key={date}
               href={hrefFor({ date })}
               aria-current={date === selected ? "date" : undefined}
-              aria-label={`${formatDate(date, "fr", { weekday: "long", day: "numeric", month: "long", year: undefined })}${info ? `, ${info.covers} couverts${info.pending ? `, ${info.pending} en attente` : ""}` : ""}`}
+              aria-label={`${formatDate(date, "fr", { weekday: "long", day: "numeric", month: "long", year: undefined })}${isSpecial ? `, ${special?.label}` : ""}${info ? `, ${info.covers} couverts${info.pending ? `, ${info.pending} en attente` : ""}` : ""}`}
               className={cx(
                 "relative flex aspect-square flex-col items-center justify-center rounded-lg text-[0.8rem] tabular-nums transition-colors",
                 date === selected
@@ -82,6 +88,12 @@ export function Calendar({
               )}
             >
               {Number(date.slice(8))}
+              {isSpecial && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 right-1 size-1.5 rotate-45 rounded-[1px] bg-gold ring-1 ring-gold-ink/25"
+                />
+              )}
               {info && (
                 <span
                   aria-hidden="true"

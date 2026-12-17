@@ -5,7 +5,7 @@ import { type Browser, expect, type FrameLocator, type Page, test } from "@playw
 /**
  * The whole story on a fresh database (see scripts/e2e-server.ts): admin set-up, a restaurant and its
  * restaurateur, a booking from the restaurant's own website (iframe), acceptance, refusal, capacity, isolation,
- * and the day-after thank-you email.
+ * the day-after thank-you email, and special nights ("Open Wings").
  */
 
 const SITE = "http://localhost:4000"; // fake restaurant website, allowed for Maison L by the e2e seed
@@ -290,5 +290,58 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(admin.getByText("C'est noté : vous ne recevrez plus ces emails.")).toBeVisible();
     await admin.goto(`/desinscription/${customerId}.${"0".repeat(32)}?lang=fr`);
     await expect(admin.getByText("Ce lien n'est pas valide.")).toBeVisible();
+  });
+
+  await test.step("special nights: the admin's button, the restaurateur's dates, the customer's choice", async () => {
+    const THURSDAY = nextWeekday(4, 9); // Maison L: lunch and dinner (19h–23h)
+    await admin.goto("/admin/maison-l");
+    await admin.check('input[name="special_enabled"]');
+    await admin.fill('input[name="special_label"]', "Open Wings");
+    await admin.fill('input[name="special_description"]', "Ailes de poulet à volonté");
+    await admin.fill('input[name="special_open"]', "19:00");
+    await admin.fill('input[name="special_close"]', "23:00");
+    await admin.getByRole("button", { name: "Enregistrer la fiche" }).click();
+    await expect(admin.getByText("Restaurant enregistré.")).toBeVisible();
+
+    // No date coming up yet: the form is unchanged.
+    const page = await restaurantSite(browser);
+    const form = page.frameLocator("#reserver iframe");
+    await expect(form.locator('input[type="date"]')).toBeVisible();
+    await expect(form.getByText("Open Wings", { exact: true })).toHaveCount(0);
+
+    // The restaurateur adds a Thursday in Réglages.
+    await resto.goto("/app/maison-l/settings");
+    await resto.getByLabel("Nouvelle date").fill(THURSDAY);
+    await resto.getByRole("button", { name: "Ajouter la date" }).click();
+    await expect(resto.getByText("Date ajoutée.")).toBeVisible();
+
+    // A regular booking that Thursday has no evening times left; the special night has them.
+    await page.reload();
+    await form.locator('input[type="date"]').fill(THURSDAY);
+    await expect(form.getByText(/« Open Wings » a lieu ce jour-là/)).toBeVisible();
+    await expect(form.locator('select[name="time"] option[value="20:00"]')).toHaveCount(0);
+    await expect(form.locator('select[name="time"] option[value="12:00"]')).toHaveCount(1);
+    await form.getByText("Open Wings", { exact: true }).click();
+    await expect(form.getByText("Ailes de poulet à volonté")).toBeVisible();
+    await expect(form.locator(`select option[value="${THURSDAY}"]`)).toHaveCount(1);
+    await expect(form.locator('select[name="time"] option:not([disabled])')).toHaveText([
+      "19h",
+      "19h30",
+      "20h",
+      "20h30",
+      "21h",
+      "21h30",
+      "22h",
+    ]);
+    await form.getByLabel("Heure").selectOption("20:00");
+    await form.locator('input[name="name"]').fill("Nora Wings");
+    await form.locator('input[name="email"]').fill("nora@example.com");
+    await form.locator('button[type="submit"]').click();
+    await expectSent(form);
+
+    // The restaurateur sees the night and the booking.
+    await resto.goto(`/app/maison-l?date=${THURSDAY}`);
+    await expect(resto.getByText("Open Wings · 19h–23h")).toBeVisible();
+    await expect(resto.locator("li").filter({ hasText: "Nora Wings" }).getByText("Open Wings")).toBeVisible();
   });
 });

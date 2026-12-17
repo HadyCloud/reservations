@@ -39,6 +39,7 @@ async function book(
       lang: "fr",
       status: "pending",
       source: "web",
+      special: null,
     },
     80,
   );
@@ -256,6 +257,7 @@ describe("customers without a phone number", () => {
         lang: "fr",
         status: "confirmed",
         source: "web",
+        special: null,
       },
       80,
     );
