@@ -33,7 +33,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const now = zonedNow(new Date(), restaurant.timezone);
   const today = now.date;
   const maxDate = addDays(today, restaurant.settings.maxAdvanceDays);
-  // The special-night button ("Open Wings") only shows when dates are coming up.
+  // The special-night button ("Open Wings") shows once the admin turns it on, dates or not.
   const special = specialOn(restaurant.settings)
     ? await specialDates(db(), restaurant.id, today, maxDate)
     : [];
@@ -64,7 +64,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
       maxDate={maxDate}
       siteKey={turnstileSiteKey()}
       special={
-        special.length
+        specialOn(restaurant.settings)
           ? {
               label: restaurant.settings.special.label,
               description: restaurant.settings.special.description,

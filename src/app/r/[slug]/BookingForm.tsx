@@ -14,7 +14,7 @@ type Availability = {
   specialDay?: boolean;
   slots: Slot[];
 };
-/** The restaurant's special-night button ("Open Wings"), when dates are coming up. */
+/** The restaurant's special-night button ("Open Wings"), once the admin turns it on (dates may be empty). */
 type Special = { label: string; description: string; hours: string; dates: string[] };
 type Mode = "regular" | "special";
 type Field = "name" | "phone" | "email" | "date" | "time" | "partySize" | "note";
@@ -101,6 +101,8 @@ export function BookingForm({
   const id = useId();
   const [mode, setMode] = useState<Mode>("regular");
   const isSpecial = mode === "special" && special !== null;
+  /** The special button is on but no night is scheduled yet. */
+  const noSpecialDates = isSpecial && special.dates.length === 0;
   const [date, setDate] = useState(initialDate);
   const [party, setParty] = useState("2");
   const [time, setTime] = useState("");
@@ -125,7 +127,7 @@ export function BookingForm({
   const partySize = Number(party);
 
   const load = useCallback(async () => {
-    if (!date || isGroup) return;
+    if (!date || isGroup || noSpecialDates) return;
     setLoading(true);
     try {
       const res = await fetch(
@@ -141,7 +143,7 @@ export function BookingForm({
     } finally {
       setLoading(false);
     }
-  }, [date, isGroup, partySize, slug, isSpecial, s.errors.network]);
+  }, [date, isGroup, partySize, slug, isSpecial, noSpecialDates, s.errors.network]);
 
   // Special night: only its dates can be picked (the first one by default).
   function switchMode(next: Mode) {
@@ -372,227 +374,239 @@ export function BookingForm({
         </fieldset>
       )}
 
-      <div className={`grid gap-4 ${isGroup ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
-        <div>
-          <label className="resa-label" htmlFor={`${id}-date`}>
-            {s.date}
-            <Required />
-          </label>
-          {isSpecial ? (
-            <select
-              id={`${id}-date`}
-              className="resa-input"
-              required
-              value={date}
-              disabled={!ready}
-              onChange={(e) => setDate(e.target.value)}
-            >
-              {special.dates.map((d) => (
-                <option key={d} value={d}>
-                  {capitalize(formatDate(d, lang, { year: undefined }))}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              id={`${id}-date`}
-              className="resa-input"
-              type="date"
-              required
-              min={today}
-              max={maxDate}
-              value={date}
-              disabled={!ready}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          )}
-        </div>
-        <div>
-          <label className="resa-label" htmlFor={`${id}-party`}>
-            {s.party}
-            <Required />
-          </label>
-          <select
-            id={`${id}-party`}
-            className="resa-input"
-            required
-            value={party}
-            disabled={!ready}
-            onChange={(e) => setParty(e.target.value)}
-          >
-            {Array.from({ length: restaurant.maxPartyOnline }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n} {n > 1 ? s.people : s.person}
-              </option>
-            ))}
-            <option value="more">{s.moreThan(restaurant.maxPartyOnline)}</option>
-          </select>
-        </div>
-        {!isGroup && (
-          <div>
-            <label className="resa-label" htmlFor={`${id}-time`}>
-              {s.time}
-              <Required />
-            </label>
-            <select
-              id={`${id}-time`}
-              name="time"
-              className={`resa-input ${loading ? "opacity-60" : ""}`}
-              required
-              value={time}
-              disabled={!ready || !hasSlots}
-              aria-busy={loading}
-              aria-invalid={errors.time ? true : undefined}
-              aria-describedby={timeDescribedBy}
-              onChange={(e) => setTime(e.target.value)}
-            >
-              <option value="" disabled>
-                {s.chooseTime}
-              </option>
-              {periods.map((group) =>
-                group.slots.length ? (
-                  <optgroup key={group.label} label={group.label}>
-                    {group.slots.map((slot) => (
-                      <option key={slot.time} value={slot.time}>
-                        {formatTime(slot.time, lang)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null,
-              )}
-            </select>
-          </div>
-        )}
-      </div>
-
-      {isGroup ? (
-        <p className="rounded-lg p-4 text-[0.95rem]" style={{ background: "var(--resa-soft)" }}>
-          {s.group(restaurant.maxPartyOnline)}{" "}
-          <a
-            className="font-semibold underline underline-offset-4"
-            dir="ltr"
-            href={restaurant.phone ? `tel:${restaurant.phone}` : `mailto:${restaurant.email}`}
-          >
-            {contact}
-          </a>
+      {noSpecialDates ? (
+        <p
+          role="status"
+          className="rounded-[var(--resa-radius)] border px-4 py-3 text-[0.95rem] font-semibold"
+          style={{ borderColor: "var(--resa-line)" }}
+        >
+          {s.specialNoDates(special.label)}
         </p>
       ) : (
         <>
-          {(timeStatus || specialHint || hoursLine || errors.time) && (
-            <div className="-mt-2 space-y-1">
-              {timeStatus && (
-                <p id={`${id}-time-status`} className="text-[0.9rem]">
-                  {timeStatus}
-                </p>
-              )}
-              {specialHint && (
-                <p id={`${id}-special-hint`} className="text-[0.9rem] font-semibold">
-                  {specialHint}
-                </p>
-              )}
-              {hoursLine && (
-                <p id={`${id}-hours`} className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
-                  {hoursLine}
-                </p>
-              )}
-              {err("time")}
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={`grid gap-4 ${isGroup ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
             <div>
-              <label className="resa-label" htmlFor={`${id}-name`}>
-                {s.name}
+              <label className="resa-label" htmlFor={`${id}-date`}>
+                {s.date}
                 <Required />
               </label>
-              <input
-                id={`${id}-name`}
-                name="name"
-                className="resa-input"
-                autoComplete="name"
-                required
-                maxLength={100}
-                {...aria("name")}
-              />
-              {err("name")}
+              {isSpecial ? (
+                <select
+                  id={`${id}-date`}
+                  className="resa-input"
+                  required
+                  value={date}
+                  disabled={!ready}
+                  onChange={(e) => setDate(e.target.value)}
+                >
+                  {special.dates.map((d) => (
+                    <option key={d} value={d}>
+                      {capitalize(formatDate(d, lang, { year: undefined }))}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={`${id}-date`}
+                  className="resa-input"
+                  type="date"
+                  required
+                  min={today}
+                  max={maxDate}
+                  value={date}
+                  disabled={!ready}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              )}
             </div>
             <div>
-              <label className="resa-label" htmlFor={`${id}-email`}>
-                {s.email}
+              <label className="resa-label" htmlFor={`${id}-party`}>
+                {s.party}
                 <Required />
               </label>
-              <input
-                id={`${id}-email`}
-                name="email"
+              <select
+                id={`${id}-party`}
                 className="resa-input"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                dir="ltr"
                 required
-                maxLength={120}
-                {...aria("email")}
-              />
-              {err("email")}
+                value={party}
+                disabled={!ready}
+                onChange={(e) => setParty(e.target.value)}
+              >
+                {Array.from({ length: restaurant.maxPartyOnline }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n > 1 ? s.people : s.person}
+                  </option>
+                ))}
+                <option value="more">{s.moreThan(restaurant.maxPartyOnline)}</option>
+              </select>
             </div>
-            <div>
-              <label className="resa-label" htmlFor={`${id}-phone`}>
-                {s.phone}
-              </label>
-              <input
-                id={`${id}-phone`}
-                name="phone"
-                className="resa-input"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
+            {!isGroup && (
+              <div>
+                <label className="resa-label" htmlFor={`${id}-time`}>
+                  {s.time}
+                  <Required />
+                </label>
+                <select
+                  id={`${id}-time`}
+                  name="time"
+                  className={`resa-input ${loading ? "opacity-60" : ""}`}
+                  required
+                  value={time}
+                  disabled={!ready || !hasSlots}
+                  aria-busy={loading}
+                  aria-invalid={errors.time ? true : undefined}
+                  aria-describedby={timeDescribedBy}
+                  onChange={(e) => setTime(e.target.value)}
+                >
+                  <option value="" disabled>
+                    {s.chooseTime}
+                  </option>
+                  {periods.map((group) =>
+                    group.slots.length ? (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.slots.map((slot) => (
+                          <option key={slot.time} value={slot.time}>
+                            {formatTime(slot.time, lang)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null,
+                  )}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {isGroup ? (
+            <p className="rounded-lg p-4 text-[0.95rem]" style={{ background: "var(--resa-soft)" }}>
+              {s.group(restaurant.maxPartyOnline)}{" "}
+              <a
+                className="font-semibold underline underline-offset-4"
                 dir="ltr"
-                maxLength={30}
-                {...aria("phone")}
-              />
-              {err("phone")}
-            </div>
-            <div>
-              <label className="resa-label" htmlFor={`${id}-note`}>
-                {s.note}
-              </label>
-              <textarea
-                id={`${id}-note`}
-                name="note"
-                className="resa-input min-h-[4.5rem]"
-                rows={2}
-                maxLength={500}
-                placeholder={s.notePlaceholder}
-              />
-            </div>
-          </div>
-
-          {/* Honeypot: hidden from people and screen readers, bots tend to fill it. */}
-          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-            <label>
-              Company
-              <input name="company" tabIndex={-1} autoComplete="off" />
-            </label>
-          </div>
-
-          {siteKey && <div ref={captchaRef} />}
-
-          {formError && (
-            <p role="alert" className="resa-error text-[0.9rem]">
-              {formError}
+                href={restaurant.phone ? `tel:${restaurant.phone}` : `mailto:${restaurant.email}`}
+              >
+                {contact}
+              </a>
             </p>
+          ) : (
+            <>
+              {(timeStatus || specialHint || hoursLine || errors.time) && (
+                <div className="-mt-2 space-y-1">
+                  {timeStatus && (
+                    <p id={`${id}-time-status`} className="text-[0.9rem]">
+                      {timeStatus}
+                    </p>
+                  )}
+                  {specialHint && (
+                    <p id={`${id}-special-hint`} className="text-[0.9rem] font-semibold">
+                      {specialHint}
+                    </p>
+                  )}
+                  {hoursLine && (
+                    <p id={`${id}-hours`} className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+                      {hoursLine}
+                    </p>
+                  )}
+                  {err("time")}
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="resa-label" htmlFor={`${id}-name`}>
+                    {s.name}
+                    <Required />
+                  </label>
+                  <input
+                    id={`${id}-name`}
+                    name="name"
+                    className="resa-input"
+                    autoComplete="name"
+                    required
+                    maxLength={100}
+                    {...aria("name")}
+                  />
+                  {err("name")}
+                </div>
+                <div>
+                  <label className="resa-label" htmlFor={`${id}-email`}>
+                    {s.email}
+                    <Required />
+                  </label>
+                  <input
+                    id={`${id}-email`}
+                    name="email"
+                    className="resa-input"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    dir="ltr"
+                    required
+                    maxLength={120}
+                    {...aria("email")}
+                  />
+                  {err("email")}
+                </div>
+                <div>
+                  <label className="resa-label" htmlFor={`${id}-phone`}>
+                    {s.phone}
+                  </label>
+                  <input
+                    id={`${id}-phone`}
+                    name="phone"
+                    className="resa-input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    maxLength={30}
+                    {...aria("phone")}
+                  />
+                  {err("phone")}
+                </div>
+                <div>
+                  <label className="resa-label" htmlFor={`${id}-note`}>
+                    {s.note}
+                  </label>
+                  <textarea
+                    id={`${id}-note`}
+                    name="note"
+                    className="resa-input min-h-[4.5rem]"
+                    rows={2}
+                    maxLength={500}
+                    placeholder={s.notePlaceholder}
+                  />
+                </div>
+              </div>
+
+              {/* Honeypot: hidden from people and screen readers, bots tend to fill it. */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <label>
+                  Company
+                  <input name="company" tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
+
+              {siteKey && <div ref={captchaRef} />}
+
+              {formError && (
+                <p role="alert" className="resa-error text-[0.9rem]">
+                  {formError}
+                </p>
+              )}
+
+              <p className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+                {s.requiredNote}
+              </p>
+
+              <button type="submit" className="resa-btn" disabled={sending}>
+                {sending ? s.sending : s.submit}
+              </button>
+              <p className="text-[0.75rem] leading-relaxed" style={{ color: "var(--resa-muted)" }}>
+                {restaurant.thankYou ? s.privacyThanks : s.privacy}
+              </p>
+            </>
           )}
-
-          <p className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
-            {s.requiredNote}
-          </p>
-
-          <button type="submit" className="resa-btn" disabled={sending}>
-            {sending ? s.sending : s.submit}
-          </button>
-          <p className="text-[0.75rem] leading-relaxed" style={{ color: "var(--resa-muted)" }}>
-            {restaurant.thankYou ? s.privacyThanks : s.privacy}
-          </p>
         </>
       )}
     </form>

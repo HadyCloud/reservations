@@ -302,11 +302,16 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await admin.getByRole("button", { name: "Enregistrer la fiche" }).click();
     await expect(admin.getByText("Restaurant enregistré.")).toBeVisible();
 
-    // No date coming up yet: the form is unchanged.
+    // No date coming up yet.
     const page = await restaurantSite(browser);
     const form = page.frameLocator("#reserver iframe");
     await expect(form.locator('input[type="date"]')).toBeVisible();
-    await expect(form.getByText("Open Wings", { exact: true })).toHaveCount(0);
+    // On, but no night scheduled yet: the button shows, and choosing it says so instead of the form.
+    await form.getByText("Open Wings", { exact: true }).click();
+    await expect(form.getByRole("status")).toContainText("Pas de soirée « Open Wings » programmée");
+    await expect(form.getByRole("button", { name: /Envoyer/ })).toHaveCount(0);
+    await form.getByText("Réservation classique", { exact: true }).click();
+    await expect(form.locator('input[type="date"]')).toBeVisible();
 
     // The restaurateur adds a Thursday in Réglages.
     await resto.goto("/app/maison-l/settings");

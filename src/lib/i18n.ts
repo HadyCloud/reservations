@@ -18,6 +18,8 @@ export const t = {
     modeLegend: "Type de réservation",
     modeRegular: "Réservation classique",
     chooseDate: "Choisir une date",
+    specialNoDates: (label: string) =>
+      `Pas de soirée « ${label} » programmée pour le moment. Les prochaines dates arrivent bientôt : revenez vite, ou réservez une table classique.`,
     specialHint: (label: string) =>
       `« ${label} » a lieu ce jour-là : pour ces horaires, choisissez « ${label} » en haut du formulaire.`,
     note: "Note (facultatif)",
@@ -119,6 +121,8 @@ export const t = {
     modeLegend: "Type of booking",
     modeRegular: "Regular booking",
     chooseDate: "Choose a date",
+    specialNoDates: (label: string) =>
+      `No "${label}" night is scheduled yet. New dates are coming soon: check back, or book a regular table.`,
     specialHint: (label: string) =>
       `"${label}" takes place that day: for those hours, choose "${label}" at the top of the form.`,
     note: "Note (optional)",
@@ -216,6 +220,8 @@ export const t = {
     modeLegend: "نوع الحجز",
     modeRegular: "حجز عادي",
     chooseDate: "اختر تاريخًا",
+    specialNoDates: (label: string) =>
+      `لا توجد أمسية «${label}» مبرمجة حاليًا. التواريخ القادمة قريبًا: عد لاحقًا، أو احجز طاولة عادية.`,
     specialHint: (label: string) => `«${label}» في ذلك اليوم: لهذه الساعات، اختر «${label}» في أعلى النموذج.`,
     note: "ملاحظة (اختياري)",
     notePlaceholder: "طلبات خاصة، أعياد ميلاد، حساسية…",
