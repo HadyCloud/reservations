@@ -1,7 +1,7 @@
 import { canonicalRedirect } from "@/lib/canonical";
 
 const OLD = "https://reservations.example.workers.dev";
-const NEW = "https://app.locabey.com";
+const NEW = "https://locabey.com";
 
 describe("moving to the platform's own address", () => {
   it("sends dashboard pages opened on the old workers.dev address to PUBLIC_URL", () => {
@@ -14,6 +14,13 @@ describe("moving to the platform's own address", () => {
     expect(canonicalRedirect("HEAD", `${OLD}/desinscription/12.abc?lang=fr`, NEW)).toBe(
       `${NEW}/desinscription/12.abc?lang=fr`,
     );
+  });
+
+  it("sends every page of www. to the bare domain", () => {
+    expect(canonicalRedirect("GET", "https://www.locabey.com/r/maison-l?embed=1", NEW)).toBe(
+      `${NEW}/r/maison-l?embed=1`,
+    );
+    expect(canonicalRedirect("GET", "https://www.locabey.com/", NEW)).toBe(`${NEW}/`);
   });
 
   it("keeps the booking form, its API, embed.js and assets on every address", () => {

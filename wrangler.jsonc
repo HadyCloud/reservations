@@ -22,7 +22,7 @@
       "binding": "DB",
       "database_name": "reservations",
       // Created with: npx wrangler d1 create reservations --jurisdiction eu (EU jurisdiction)
-      "database_id": "2c3a1ce6-7085-4d87-9d5c-e5ba3b36225e",
+      "database_id": "a0296a67-ce4c-44bc-8314-80474ece812a",
       "migrations_dir": "migrations"
     }
   ],

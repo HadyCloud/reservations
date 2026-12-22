@@ -5,9 +5,10 @@
 const DASHBOARD = /^\/(?:$|(?:login|forgot|setup|invite|admin|app|desinscription)(?:\/|$))/;
 
 /**
- * The platform's own address is PUBLIC_URL (e.g. https://app.locabey.com). A dashboard page opened on the old
+ * The platform's own address is PUBLIC_URL (https://locabey.com). A dashboard page opened on the old
  * *.workers.dev address of the same Worker moves there for good (301); the booking form keeps working on both,
- * so the integration code already pasted in restaurants' websites needs no change. Returns the target or null.
+ * so the integration code already pasted in restaurants' websites needs no change; www. goes to the bare domain.
+ * Returns the target or null.
  */
 export function canonicalRedirect(
   method: string,
@@ -23,7 +24,9 @@ export function canonicalRedirect(
   } catch {
     return null;
   }
-  if (url.host === target.host || !url.hostname.endsWith(".workers.dev")) return null;
-  if (!DASHBOARD.test(url.pathname)) return null;
+  if (url.host === target.host) return null;
+  // www.locabey.com → locabey.com, every page.
+  if (url.hostname === `www.${target.hostname}`) return `${target.origin}${url.pathname}${url.search}`;
+  if (!url.hostname.endsWith(".workers.dev") || !DASHBOARD.test(url.pathname)) return null;
   return `${target.origin}${url.pathname}${url.search}`;
 }
