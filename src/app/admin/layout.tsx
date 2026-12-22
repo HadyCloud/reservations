@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <Link href="/admin" className="mr-auto flex items-center gap-2.5 rounded-xl">
             <BrandMark className="size-9 shrink-0" />
             <span className="font-display text-xl font-semibold tracking-tight">
-              Réservations <span className="font-normal text-white/75">· Admin</span>
+              Locabey <span className="font-normal text-white/75">· Admin</span>
             </span>
           </Link>
           <div className="flex items-center gap-1 text-sm">

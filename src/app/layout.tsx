@@ -7,7 +7,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: { default: "Réservations", template: "%s · Réservations" },
+  title: { default: "Locabey", template: "%s · Locabey" },
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

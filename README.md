@@ -111,13 +111,20 @@ restaurant website through the embed code, acceptance, refusal, capacity, isolat
    | `ENCRYPTION_KEY` | 32 random bytes, base64 (encrypts the restaurants' Brevo keys; never change it, or re-enter every key) |
    | `SESSION_SECRET` | long random string |
    | `SETUP_TOKEN` | any code, used once to create the admin account |
-   | `PUBLIC_URL` | the platform address, e.g. `https://reservations.<account>.workers.dev` (links in emails) |
+   | `PUBLIC_URL` | the platform address, `https://app.locabey.com` (links in emails, integration code; dashboard pages opened on the `*.workers.dev` address redirect there) |
    | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | optional, from Cloudflare → Turnstile (widget for the platform's domain) |
 
    Random values without installing anything, in any browser console:
    `btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))`
 4. **Admin account**: open `/setup`, enter `SETUP_TOKEN`, choose your email and password. `/setup` locks itself
    once an admin exists.
+5. **Own address** (`app.locabey.com`, domain bought at Namecheap): Cloudflare → *Add a domain* → `locabey.com`
+   (Free plan), then at Namecheap → Domain List → *Manage* → *Nameservers* → *Custom DNS* with the two Cloudflare
+   nameservers. Once Cloudflare shows the domain *Active*: Worker → Settings → *Domains & Routes* → *Add* →
+   *Custom domain* → `app.locabey.com` (DNS record and certificate are created automatically), and set `PUBLIC_URL`
+   to `https://app.locabey.com`. If Turnstile is used, add `app.locabey.com` to the widget's hostnames. The booking
+   form, its API and `embed.js` keep answering on the `*.workers.dev` address, so integration code already pasted
+   in restaurants' websites keeps working.
 
 ## Adding a restaurant
 
