@@ -15,7 +15,7 @@ type Availability = {
   slots: Slot[];
 };
 /** The restaurant's special-night button ("Open Wings"), when dates are coming up. */
-type Special = { label: string; description: string; open: string; close: string; dates: string[] };
+type Special = { label: string; description: string; hours: string; dates: string[] };
 type Mode = "regular" | "special";
 type Field = "name" | "phone" | "email" | "date" | "time" | "partySize" | "note";
 
@@ -304,10 +304,7 @@ export function BookingForm({
   const hasSlots = periods.some((p) => p.slots.length > 0);
   // One span per period too: "Soir : 19h–23h", never the services' own split.
   const hoursLine = isSpecial
-    ? s.hoursLine(
-        [`${special.label} : ${formatTime(special.open, lang)}–${formatTime(special.close, lang)}`],
-        restaurant.lastSlotBeforeCloseMin,
-      )
+    ? s.hoursLine([`${special.label} : ${special.hours}`], restaurant.lastSlotBeforeCloseMin)
     : windows.length
       ? openingHoursLine(windows, lang, restaurant.lastSlotBeforeCloseMin)
       : "";

@@ -14,7 +14,7 @@ import {
 } from "./repo";
 import type { ServiceWindow } from "./settings";
 import { isWithinBookingWindow, type Slot, slotsForDate, windowsFor } from "./slots";
-import { inSpecialHours, isSpecialDate, specialOn, specialSlots, specialWindow } from "./special";
+import { inSpecialHours, isSpecialDate, specialOn, specialSlots, specialWindows } from "./special";
 import { toMinutes, zonedNow } from "./time";
 import { verifyTurnstile } from "./turnstile";
 import type { BookingRequest, Lang } from "./validation";
@@ -33,7 +33,7 @@ export async function offeredSlots(
   const specialDay = specialOn(r.settings) && (await isSpecialDate(db(), r.id, date));
   if (special) {
     return specialDay
-      ? { slots: specialSlots(r.settings), windows: [specialWindow(r.settings.special)], specialDay }
+      ? { slots: specialSlots(r.settings), windows: specialWindows(r.settings.special), specialDay }
       : { slots: [], windows: [], specialDay };
   }
   const slots = slotsForDate(date, r.hours, r.settings);

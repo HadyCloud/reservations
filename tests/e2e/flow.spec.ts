@@ -298,8 +298,7 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await admin.check('input[name="special_enabled"]');
     await admin.fill('input[name="special_label"]', "Open Wings");
     await admin.fill('input[name="special_description"]', "Ailes de poulet à volonté");
-    await admin.fill('input[name="special_open"]', "19:00");
-    await admin.fill('input[name="special_close"]', "23:00");
+    await admin.fill('input[name="special_sittings"]', "19:00-23:00");
     await admin.getByRole("button", { name: "Enregistrer la fiche" }).click();
     await expect(admin.getByText("Restaurant enregistré.")).toBeVisible();
 

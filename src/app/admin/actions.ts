@@ -90,8 +90,19 @@ function parseDetails(data: FormData): { ok: true; d: Details } | { ok: false; s
     enabled: str(data, "special_enabled") === "1",
     label: str(data, "special_label"),
     description: str(data, "special_description"),
-    open: str(data, "special_open") || DEFAULT_SETTINGS.special.open,
-    close: str(data, "special_close") || DEFAULT_SETTINGS.special.close,
+    sittings: (str(data, "special_sittings") || "19:00-23:00")
+      .split(/[,;\n]+/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const [open = "", close = ""] = part.split(/\s*[-–]\s*/);
+        const hhmm = (t: string) =>
+          /^\d{1,2}h?$/.test(t)
+            ? `${t.replace("h", "").padStart(2, "0")}:00`
+            : t.replace("h", ":").padStart(5, "0");
+        return { open: hhmm(open), close: hhmm(close) };
+      }),
+    startOnly: str(data, "special_start_only") === "1",
   });
   if (!special.success) {
     const issue = special.error.issues[0];
@@ -100,7 +111,7 @@ function parseDetails(data: FormData): { ok: true; d: Details } | { ok: false; s
       state: fail(
         issue?.path[0] === "label"
           ? "Bouton spécial : donnez-lui un nom (ex. Open Wings)."
-          : "Bouton spécial : vérifiez l'heure de début et de fin.",
+          : "Bouton spécial : vérifiez les horaires (ex. 19:00-20:30, 21:00-22:30).",
       ),
     };
   }

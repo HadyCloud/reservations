@@ -5,8 +5,8 @@ import { Card, Field, Notice, PageTitle, SelectField } from "@/components/ui";
 import { requireRestaurant } from "@/lib/auth";
 import { db } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
-import { specialDates, specialOn } from "@/lib/special";
-import { formatDate, formatTime, zonedNow } from "@/lib/time";
+import { specialDates, specialHoursText, specialOn } from "@/lib/special";
+import { formatDate, zonedNow } from "@/lib/time";
 import { addSpecialDateAction, removeSpecialDateAction, settingsAction } from "../actions";
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
@@ -37,10 +37,9 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
               {s.special.label}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Soirées « {s.special.label} » de {formatTime(s.special.open, "fr")} à{" "}
-              {formatTime(s.special.close, "fr")} : ces jours-là, pendant ces horaires, seules ces
-              réservations sont possibles. Le bouton n&apos;apparaît dans le formulaire que s&apos;il reste
-              une date à venir.
+              Soirées « {s.special.label} » ({specialHoursText(s.special, "fr")}) : ces jours-là, pendant ces
+              horaires, seules ces réservations sont possibles. Le bouton n&apos;apparaît dans le formulaire
+              que s&apos;il reste une date à venir.
             </p>
           </div>
           {special.length > 0 ? (

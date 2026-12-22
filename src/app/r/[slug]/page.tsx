@@ -5,7 +5,7 @@ import { canEmail } from "@/lib/email";
 import { db, turnstileSiteKey } from "@/lib/env";
 import { getRestaurantBySlug } from "@/lib/repo";
 import { firstBookableDate } from "@/lib/slots";
-import { specialDates, specialOn } from "@/lib/special";
+import { specialDates, specialHoursText, specialOn } from "@/lib/special";
 import { parseTheme, readableOn } from "@/lib/theme";
 import { addDays, zonedNow } from "@/lib/time";
 import { parseLang } from "@/lib/validation";
@@ -68,8 +68,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
           ? {
               label: restaurant.settings.special.label,
               description: restaurant.settings.special.description,
-              open: restaurant.settings.special.open,
-              close: restaurant.settings.special.close,
+              hours: specialHoursText(restaurant.settings.special, lang),
               dates: special,
             }
           : null

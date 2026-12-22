@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { ServiceWindow, Settings, Special } from "./settings";
 import { closeMinutes, type Slot, slotsInWindow } from "./slots";
-import { toMinutes } from "./time";
+import { formatTime, toMinutes } from "./time";
 
 /**
  * Special nights (e.g. "Open Wings"): a custom booking button set in the platform admin (settings.special:
@@ -14,18 +14,32 @@ export function specialOn(settings: Settings): boolean {
   return settings.special.enabled && settings.special.label.trim().length > 0;
 }
 
-export function specialWindow(special: Special): ServiceWindow {
-  return { open: special.open, close: special.close };
+export function specialWindows(special: Special): ServiceWindow[] {
+  return [...special.sittings].sort((a, b) => toMinutes(a.open) - toMinutes(b.open));
 }
 
-/** Bookable times of a special night: same step and "last booking before closing" as the restaurant. */
+/** "19h–20h30, 21h–22h30" (fr) / "19:00–20:30, 21:00–22:30". */
+export function specialHoursText(special: Special, lang: string): string {
+  return specialWindows(special)
+    .map((w) => `${formatTime(w.open, lang)}–${formatTime(w.close, lang)}`)
+    .join(lang === "ar" ? "، " : ", ");
+}
+
+/**
+ * Bookable times of a special night: the start of each service when startOnly, otherwise every slot step
+ * up to the restaurant's "last booking before closing".
+ */
 export function specialSlots(settings: Settings): Slot[] {
-  return slotsInWindow(specialWindow(settings.special), settings);
+  const windows = specialWindows(settings.special);
+  const slots = settings.special.startOnly
+    ? windows.map((w, i) => ({ min: toMinutes(w.open), time: w.open, service: i }))
+    : windows.flatMap((w, i) => slotsInWindow(w, settings, i));
+  return slots.filter((s, i) => slots.findIndex((o) => o.min === s.min) === i).sort((a, b) => a.min - b.min);
 }
 
-/** Does a booking starting at this time fall within the special night's hours? */
+/** Does a booking starting at this time fall within one of the special night's services? */
 export function inSpecialHours(special: Special, startMin: number): boolean {
-  return startMin >= toMinutes(special.open) && startMin < closeMinutes(specialWindow(special));
+  return special.sittings.some((w) => startMin >= toMinutes(w.open) && startMin < closeMinutes(w));
 }
 
 export async function isSpecialDate(db: D1Database, restaurantId: number, date: string): Promise<boolean> {

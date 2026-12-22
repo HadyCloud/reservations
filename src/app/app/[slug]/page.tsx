@@ -19,7 +19,7 @@ import { db } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
 import { busyDays, listReservations, type ReservationWithCustomer, summarizeDay } from "@/lib/repo";
 import { periodOf } from "@/lib/slots";
-import { isSpecialDate, specialDates, specialOn } from "@/lib/special";
+import { isSpecialDate, specialDates, specialHoursText, specialOn } from "@/lib/special";
 import {
   displayStatus,
   FILTER_LABELS,
@@ -148,8 +148,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         {specialDay && (
           <p className="inline-flex items-center gap-2 rounded-full bg-gold/30 px-3 py-1 text-sm font-semibold text-gold-ink ring-1 ring-gold ring-inset">
             <Sparkles aria-hidden="true" className="size-4" />
-            {specialSettings.label} · {formatTime(specialSettings.open, "fr")}–
-            {formatTime(specialSettings.close, "fr")}
+            {specialSettings.label} · {specialHoursText(specialSettings, "fr")}
           </p>
         )}
 

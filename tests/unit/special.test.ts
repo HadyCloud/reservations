@@ -7,6 +7,7 @@ import {
   inSpecialHours,
   removeSpecialDate,
   specialDates,
+  specialHoursText,
   specialLabelFor,
   specialSlots,
 } from "@/lib/special";
@@ -29,8 +30,8 @@ const WINGS = {
   enabled: true,
   label: "Open Wings",
   description: "Ailes à volonté",
-  open: "19:00",
-  close: "23:00",
+  sittings: [{ open: "19:00", close: "23:00" }],
+  startOnly: false,
 };
 const today = zonedNow(new Date(), "Europe/Paris").date;
 const SPECIAL_DAY = addDays(today, 5);
@@ -86,8 +87,36 @@ describe("special nights setting", () => {
   it("needs a name when on, and two different hours", () => {
     expect(specialSchema.safeParse({ ...WINGS, label: "" }).success).toBe(false);
     expect(specialSchema.safeParse({ ...WINGS, enabled: false, label: "" }).success).toBe(true);
-    expect(specialSchema.safeParse({ ...WINGS, close: "19:00" }).success).toBe(false);
+    expect(specialSchema.safeParse({ ...WINGS, sittings: [{ open: "19:00", close: "19:00" }] }).success).toBe(
+      false,
+    );
+    expect(specialSchema.safeParse({ ...WINGS, sittings: [] }).success).toBe(false);
     expect(specialSchema.safeParse(WINGS).success).toBe(true);
+  });
+});
+
+describe("special night services", () => {
+  it("reads a setting saved with a single {open, close}", () => {
+    const old = { enabled: true, label: "Open Wings", description: "", open: "19:00", close: "23:00" };
+    expect(parseSettings(JSON.stringify({ special: old })).special.sittings).toEqual([
+      { open: "19:00", close: "23:00" },
+    ]);
+  });
+
+  it("can be booked only at the start of each service (Route 961: 19h and 21h)", () => {
+    const special = {
+      ...WINGS,
+      sittings: [
+        { open: "21:00", close: "22:30" },
+        { open: "19:00", close: "20:30" },
+      ],
+      startOnly: true,
+    };
+    const settings = { ...restaurant.settings, special };
+    expect(times(specialSlots(settings))).toEqual(["19:00", "21:00"]);
+    expect(inSpecialHours(special, 20 * 60)).toBe(true);
+    expect(inSpecialHours(special, 20 * 60 + 45)).toBe(false);
+    expect(specialHoursText(special, "fr")).toBe("19h–20h30, 21h–22h30");
   });
 });
 

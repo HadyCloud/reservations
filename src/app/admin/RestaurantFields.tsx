@@ -239,17 +239,24 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
             hint="Affichée sous le bouton quand le client le choisit."
           />
           <Field
-            label="Début"
-            name="special_open"
-            type="time"
-            defaultValue={r?.settings.special.open ?? DEFAULT_SPECIAL.open}
+            label="Horaires des services"
+            name="special_sittings"
+            defaultValue={(r?.settings.special.sittings ?? DEFAULT_SPECIAL.sittings)
+              .map((w) => `${w.open}-${w.close}`)
+              .join(", ")}
+            placeholder="19:00-20:30, 21:00-22:30"
+            hint="Un ou plusieurs services, séparés par une virgule."
           />
-          <Field
-            label="Fin"
-            name="special_close"
-            type="time"
-            defaultValue={r?.settings.special.close ?? DEFAULT_SPECIAL.close}
-          />
+          <label className="flex items-start gap-2 self-end text-sm font-semibold text-ink sm:col-span-2">
+            <input
+              type="checkbox"
+              name="special_start_only"
+              value="1"
+              defaultChecked={Boolean(r?.settings.special.startOnly)}
+              className="mt-0.5 size-4"
+            />
+            Réservation seulement à l&apos;heure de début de chaque service (ex. 19h et 21h)
+          </label>
         </div>
       </Card>
     </>

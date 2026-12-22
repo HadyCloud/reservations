@@ -17,17 +17,18 @@ export type Special = {
   label: string;
   /** One line shown under the button ("" = none). */
   description: string;
-  /** Hours of every special night. */
-  open: string;
-  close: string;
+  /** Services of every special night (e.g. 19:00–20:30 and 21:00–22:30). */
+  sittings: ServiceWindow[];
+  /** Book only at the start of each service (19:00, 21:00) instead of every slot step. */
+  startOnly: boolean;
 };
 
 export const DEFAULT_SPECIAL: Special = {
   enabled: false,
   label: "",
   description: "",
-  open: "19:00",
-  close: "23:00",
+  sittings: [{ open: "19:00", close: "23:00" }],
+  startOnly: false,
 };
 
 export type Settings = {
@@ -66,19 +67,32 @@ export const DEFAULT_SETTINGS: Settings = {
   special: DEFAULT_SPECIAL,
 };
 
-export const specialSchema = z
+const sittingSchema = z
   .object({
-    enabled: z.boolean(),
-    label: z.string().trim().max(40),
-    description: z.string().trim().max(160),
     open: z.string().refine(isTime, "Heure invalide"),
     close: z.string().refine(isTime, "Heure invalide"),
   })
-  .refine((v) => !v.enabled || v.label.length >= 2, { message: "Nom du bouton obligatoire", path: ["label"] })
-  .refine((v) => toMinutes(v.open) !== toMinutes(v.close), {
-    message: "Début et fin identiques",
-    path: ["close"],
-  });
+  .refine((w) => toMinutes(w.open) !== toMinutes(w.close), "Début et fin identiques");
+
+export const specialSchema = z.preprocess(
+  // Saved before several services existed: one {open, close}.
+  (v) =>
+    v && typeof v === "object" && !("sittings" in v) && "open" in v && "close" in v
+      ? { ...v, sittings: [{ open: (v as { open: unknown }).open, close: (v as { close: unknown }).close }] }
+      : v,
+  z
+    .object({
+      enabled: z.boolean(),
+      label: z.string().trim().max(40),
+      description: z.string().trim().max(160),
+      sittings: z.array(sittingSchema).min(1, "Au moins un service").max(4),
+      startOnly: z.boolean().default(false),
+    })
+    .refine((v) => !v.enabled || v.label.length >= 2, {
+      message: "Nom du bouton obligatoire",
+      path: ["label"],
+    }),
+);
 
 export const settingsSchema = z.object({
   durationMin: z.coerce.number().int().min(15).max(480),
