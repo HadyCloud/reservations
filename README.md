@@ -79,9 +79,9 @@ The code is split so that each service stays on its own:
 ### Menus of the websites
 
 Each website reads its menu from **`content/carte.json`** in its own GitHub repository, when it is built. The format is
-the zod schema of `src/modules/websites/menu.ts`. The platform writes that file and `public/carte-photos/`, nothing
-else (`commitFiles` refuses any other path). The file can still be changed by hand: the platform always starts again
-from the version on GitHub.
+the zod schema of `src/modules/websites/menu.ts`; [docs/carte.md](docs/carte.md) explains it, with the code a new
+website starts from. The platform writes that file and `public/carte-photos/`, nothing else (`commitFiles` refuses any
+other path). The file can still be changed by hand: the platform always starts again from the version on GitHub.
 
 ```
 Ma carte → draft (D1) → Publier → one commit → Cloudflare builds the website → online
@@ -181,6 +181,8 @@ the public website (`tests/fake-github.ts`).
    appear. For the Maison L website, set the build variable `NEXT_PUBLIC_RESERVATIONS_URL` to the platform address.
 
 ## Adding a website
+
+The website must read its menu from `content/carte.json`: see [docs/carte.md](docs/carte.md).
 
 1. **GitHub** (once for the platform): `/admin/sites` → **Connecter GitHub**. GitHub creates an App of our own, whose
    key comes back encrypted into the database. Then choose the repositories of the websites (*Choisir les repos*): the
