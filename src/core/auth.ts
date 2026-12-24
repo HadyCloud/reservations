@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { type Client, getClientBySlug, type MemberRole, memberRole } from "./clients";
 import { hmac, randomToken } from "./crypto";
 import { db, sessionSecret } from "./env";
 
@@ -8,7 +9,8 @@ const COOKIE = "resa_session";
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type User = { id: number; email: string; name: string | null; is_platform_admin: number };
-export type Role = "owner" | "staff" | "admin";
+/** What the signed-in user is for a client ("admin": platform admin, member or not). */
+export type Role = MemberRole | "admin";
 
 const tokenId = (token: string) => hmac(sessionSecret(), token);
 
@@ -63,6 +65,22 @@ export async function requirePlatformAdmin(): Promise<User> {
   if (!user.is_platform_admin) notFound();
   return user;
 }
+
+/**
+ * The client behind /app/[slug], if the signed-in user may open its space (member or platform admin).
+ * Anyone else gets a 404, so the existence of other clients is not revealed.
+ */
+export const requireClient = cache(
+  async (slug: string): Promise<{ user: User; client: Client; role: Role }> => {
+    const user = await requireUser();
+    const client = await getClientBySlug(db(), slug);
+    if (!client) notFound();
+    if (user.is_platform_admin) return { user, client, role: "admin" };
+    const role = await memberRole(db(), client.id, user.id);
+    if (!role) notFound();
+    return { user, client, role };
+  },
+);
 
 const TOKEN_TTL = { invite: 14 * 24 * 60 * 60 * 1000, reset: 2 * 60 * 60 * 1000 } as const;
 

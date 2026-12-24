@@ -52,6 +52,15 @@ export async function getRestaurantBySlug(db: D1Database, slug: string): Promise
   return row ? toRestaurant(row) : null;
 }
 
+/** The booking service of a client, or null when it has none. */
+export async function getRestaurantByClient(db: D1Database, clientId: number): Promise<Restaurant | null> {
+  const row = await db
+    .prepare("SELECT * FROM restaurants WHERE client_id = ?")
+    .bind(clientId)
+    .first<RestaurantRow>();
+  return row && toRestaurant(row);
+}
+
 export async function getRestaurantById(db: D1Database, id: number): Promise<Restaurant | null> {
   const row = await db.prepare("SELECT * FROM restaurants WHERE id = ?").bind(id).first<RestaurantRow>();
   return row ? toRestaurant(row) : null;

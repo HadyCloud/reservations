@@ -3,19 +3,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/core/auth";
 import { logoutAction } from "@/core/auth-actions";
+import { userClients } from "@/core/clients";
 import { AuthShell } from "@/core/components/AuthShell";
 import { APP_VIEWPORT } from "@/core/components/brand";
 import { buttonClass } from "@/core/components/ui";
-import { userRestaurants } from "@/modules/reservations/access";
+import { db } from "@/core/env";
 
 export const viewport = APP_VIEWPORT;
 
-/** Entry point: platform admins go to /admin, restaurant staff to their restaurant. */
+/** Entry point: platform admins go to /admin, restaurateurs to the space of their restaurant. */
 export default async function Home() {
   const user = await currentUser();
   if (!user) redirect("/login");
   if (user.is_platform_admin) redirect("/admin");
-  const restaurants = await userRestaurants(user.id);
+  const restaurants = await userClients(db(), user.id);
   if (restaurants.length === 1 && restaurants[0]) redirect(`/app/${restaurants[0].slug}`);
   return (
     <AuthShell title={restaurants.length ? "Choisir un restaurant" : "Aucun restaurant"}>

@@ -1,22 +1,24 @@
 import { ArrowLeftRight, CalendarDays, LogOut, Plus, Settings, Shield } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { requireClient } from "@/core/auth";
 import { logoutAction } from "@/core/auth-actions";
+import { userClients } from "@/core/clients";
 import { APP_VIEWPORT, headerLinkClass, Monogram } from "@/core/components/brand";
 import { NavLink } from "@/core/components/NavLink";
 import { db } from "@/core/env";
 import { zonedNow } from "@/core/time";
-import { requireRestaurant, userRestaurants } from "@/modules/reservations/access";
-import { countPending } from "@/modules/reservations/repo";
+import { countPending, getRestaurantByClient } from "@/modules/reservations/repo";
 
 export const viewport = APP_VIEWPORT;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const { restaurant } = await requireRestaurant((await params).slug);
-  return { title: restaurant.name };
+  const { client } = await requireClient((await params).slug);
+  return { title: client.name };
 }
 
-export default async function RestaurantLayout({
+/** The client's space: one account, with the tabs of the services the client has. */
+export default async function ClientLayout({
   children,
   params,
 }: {
@@ -24,29 +26,39 @@ export default async function RestaurantLayout({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { user, restaurant, role } = await requireRestaurant(slug);
-  const today = zonedNow(new Date(), restaurant.timezone).date;
-  const [pending, others] = await Promise.all([
-    countPending(db(), restaurant.id, today),
-    role === "admin" ? Promise.resolve([]) : userRestaurants(user.id),
+  const { user, client, role } = await requireClient(slug);
+  const [restaurant, others] = await Promise.all([
+    getRestaurantByClient(db(), client.id),
+    role === "admin" ? [] : userClients(db(), user.id),
   ]);
+  const pending = restaurant
+    ? await countPending(db(), restaurant.id, zonedNow(new Date(), restaurant.timezone).date)
+    : 0;
   const base = `/app/${slug}`;
   // No "Intégration" here: putting the form on the restaurant's website is done by the platform admin
   // (code on the admin restaurant page).
-  const nav = [
-    { href: base, label: "Réservations", exact: true, icon: <CalendarDays aria-hidden="true" /> },
-    { href: `${base}/new`, label: "Ajouter", icon: <Plus aria-hidden="true" /> },
-    { href: `${base}/settings`, label: "Réglages", icon: <Settings aria-hidden="true" /> },
-  ];
+  const nav = restaurant
+    ? [
+        {
+          href: base,
+          label: "Réservations",
+          exact: true,
+          also: [`${base}/reservations`, `${base}/customers`],
+          icon: <CalendarDays aria-hidden="true" />,
+        },
+        { href: `${base}/new`, label: "Ajouter", icon: <Plus aria-hidden="true" /> },
+        { href: `${base}/settings`, label: "Réglages", icon: <Settings aria-hidden="true" /> },
+      ]
+    : [];
   return (
     <div className="app-shell">
       <header className="app-header sticky top-0 z-20 shadow-[0_10px_30px_-18px_rgb(0_0_0/0.7)]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-3 pb-2.5">
           <div className="mr-auto flex min-w-0 items-center gap-2.5">
             <Link href={base} className="flex min-w-0 items-center gap-2.5 rounded-xl">
-              <Monogram name={restaurant.name} />
+              <Monogram name={client.name} />
               <span className="truncate font-display text-xl font-semibold tracking-tight">
-                {restaurant.name}
+                {client.name}
               </span>
             </Link>
             {pending > 0 && (
@@ -89,9 +101,9 @@ export default async function RestaurantLayout({
             aria-label="Navigation du restaurant"
             className="-mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5"
           >
-            {nav.map((item) => (
-              <NavLink key={item.href} href={item.href} exact={item.exact} icon={item.icon}>
-                {item.label}
+            {nav.map(({ label, ...link }) => (
+              <NavLink key={link.href} {...link}>
+                {label}
               </NavLink>
             ))}
           </nav>

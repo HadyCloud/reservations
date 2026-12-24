@@ -2,15 +2,25 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type { D1Database } from "@cloudflare/workers-types";
 
-/** Minimal D1 stand-in over node:sqlite (same SQLite engine), with the project's migrations applied. */
-export function createTestDb(): D1Database {
+const MIGRATIONS = new URL("../../migrations/", import.meta.url);
+
+/** SQL of the project's migrations, in order, from `from` (included) to `until` (excluded): "0004"… */
+export function migrationsSql(from = "", until = "~"): string {
+  return readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql") && f >= from && f < until)
+    .sort()
+    .map((f) => readFileSync(new URL(f, MIGRATIONS), "utf8"))
+    .join("\n");
+}
+
+/**
+ * Minimal D1 stand-in over node:sqlite (same SQLite engine), with the project's migrations applied.
+ * `until` stops before that migration, to fill the database in its older format.
+ */
+export function createTestDb(until?: string): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
-  const migrations = new URL("../../migrations/", import.meta.url);
-  for (const file of readdirSync(migrations)
-    .filter((f) => f.endsWith(".sql"))
-    .sort())
-    sqlite.exec(readFileSync(new URL(file, migrations), "utf8"));
+  sqlite.exec(migrationsSql("", until));
 
   const statement = (sql: string, values: SQLInputValue[] = []) => ({
     bind: (...v: unknown[]) => statement(sql, v as SQLInputValue[]),

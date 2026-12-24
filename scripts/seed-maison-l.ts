@@ -55,18 +55,19 @@ const settings = {
 };
 
 const statements = [
-  `INSERT INTO restaurants (slug, name, website, allowed_origins, capacity, hours, settings, reservation_email,
-     reservation_phone, email_from, email_from_name, timezone)
-   VALUES ('maison-l', 'Maison L', ${q(website)}, ${q(JSON.stringify(allowed))}, 80, ${q(JSON.stringify(hours))},
+  "INSERT INTO clients (slug, name) VALUES ('maison-l', 'Maison L') ON CONFLICT DO NOTHING;",
+  `INSERT INTO restaurants (client_id, slug, name, website, allowed_origins, capacity, hours, settings,
+     reservation_email, reservation_phone, email_from, email_from_name, timezone)
+   VALUES ((SELECT id FROM clients WHERE slug = 'maison-l'), 'maison-l', 'Maison L', ${q(website)}, ${q(JSON.stringify(allowed))}, 80, ${q(JSON.stringify(hours))},
      ${q(JSON.stringify(settings))}, 'restarantmaisonl@gmail.com', NULL, 'reservations@restaurantmaisonl.fr', 'Maison L', 'Europe/Paris')
-   ON CONFLICT (slug) DO NOTHING;`,
+   ON CONFLICT DO NOTHING;`,
 ];
 if (owner) {
   statements.push(
     `INSERT INTO users (email) VALUES (${q(owner)}) ON CONFLICT (email) DO NOTHING;`,
-    `INSERT INTO memberships (user_id, restaurant_id, role)
-     SELECT u.id, r.id, 'owner' FROM users u, restaurants r WHERE u.email = ${q(owner)} AND r.slug = 'maison-l'
-     ON CONFLICT (user_id, restaurant_id) DO NOTHING;`,
+    `INSERT INTO client_members (user_id, client_id, role)
+     SELECT u.id, c.id, 'owner' FROM users u, clients c WHERE u.email = ${q(owner)} AND c.slug = 'maison-l'
+     ON CONFLICT (user_id, client_id) DO NOTHING;`,
   );
 }
 
@@ -98,6 +99,6 @@ rmSync(dir, { recursive: true, force: true });
 if (run.status !== 0) process.exit(run.status ?? 1);
 console.log(
   owner
-    ? "Done. In /admin → Maison L → Comptes, generate the activation link for the restaurateur."
-    : "Done. Add the restaurateur's account in /admin → Maison L → Comptes.",
+    ? "Done. In /admin → Réservations → Maison L → Comptes, generate the activation link for the restaurateur."
+    : "Done. Add the restaurateur's account in /admin → Réservations → Maison L → Comptes.",
 );

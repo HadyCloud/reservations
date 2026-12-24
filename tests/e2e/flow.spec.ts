@@ -75,12 +75,12 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(alertIn(admin)).toHaveText("Code d'installation incorrect.");
     await admin.fill('input[name="token"]', "e2e-setup");
     await admin.getByRole("button").last().click();
-    await admin.waitForURL("**/admin");
+    await admin.waitForURL("**/admin/reservations");
     await expect(admin.getByRole("link", { name: "Maison L" }).first()).toBeVisible();
   });
 
   await test.step("Maison L sheet: embed code and the restaurateur's account", async () => {
-    await admin.goto("/admin/maison-l");
+    await admin.goto("/admin/reservations/maison-l");
     await expect(admin.locator("pre").first()).toContainText('data-resa="maison-l"');
     const addForm = admin.locator('form:has(h3:text("Ajouter un compte"))');
     await addForm.locator('input[name="email"]').fill("resto@example.com");
@@ -96,18 +96,26 @@ test("admin → restaurant → booking from the website → restaurateur", async
 
   await test.step("new restaurant, then a duplicate is refused", async () => {
     for (const attempt of [1, 2]) {
-      await admin.goto("/admin/new");
+      await admin.goto("/admin/reservations/new");
       await admin.fill('input[name="name"]', "Le Petit Test");
       await admin.fill('input[name="website"]', "https://www.petit-test.fr/accueil");
       await admin.fill('input[name="capacity"]', "30");
       await admin.fill('input[name="reservation_email"]', "contact@petit-test.fr");
       await admin.fill('input[name="owner_email"]', "owner2@example.com");
       await admin.getByRole("button", { name: "Créer le restaurant" }).click();
-      if (attempt === 1) await admin.waitForURL(/\/admin\/le-petit-test\?created=1&invite=manual/);
+      if (attempt === 1)
+        await admin.waitForURL(/\/admin\/reservations\/le-petit-test\?created=1&invite=manual/);
       else await expect(alertIn(admin)).toContainText("déjà pris");
     }
     const csp = (await admin.request.get("/r/le-petit-test")).headers()["content-security-policy"];
     expect(csp).toBe("frame-ancestors 'self' https://www.petit-test.fr https://petit-test.fr");
+  });
+
+  await test.step("the former admin addresses still work", async () => {
+    for (const path of ["", "/new", "/maison-l"]) {
+      await admin.goto(`/admin${path}`);
+      expect(new URL(admin.url()).pathname).toBe(`/admin/reservations${path}`);
+    }
   });
 
   const page = await restaurantSite(browser);
@@ -231,11 +239,33 @@ test("admin → restaurant → booking from the website → restaurateur", async
   await test.step("a restaurateur only sees their own restaurant", async () => {
     expect((await resto.goto("/app/le-petit-test"))?.status()).toBe(404);
     expect((await resto.goto("/admin"))?.status()).toBe(404);
+    expect((await resto.goto("/admin/reservations/maison-l"))?.status()).toBe(404);
+  });
+
+  await test.step("one account for two restaurants: a choice on arrival, until the access is taken away", async () => {
+    await admin.goto("/admin/reservations/le-petit-test");
+    const addForm = admin.locator('form:has(h3:text("Ajouter un compte"))');
+    await addForm.locator('input[name="email"]').fill("resto@example.com");
+    await addForm.locator('button[type="submit"]').click();
+    await expect(addForm.getByRole("status")).toContainText("a maintenant accès à Le Petit Test");
+    await resto.goto("/");
+    await expect(resto.getByRole("heading", { name: "Choisir un restaurant" })).toBeVisible();
+    await resto.getByRole("link", { name: "Le Petit Test" }).click();
+    await resto.waitForURL("**/app/le-petit-test");
+    await expect(resto.getByRole("link", { name: "Changer de restaurant" })).toBeVisible();
+
+    admin.once("dialog", (dialog) => dialog.accept());
+    const account = admin.locator("li", { hasText: "resto@example.com" });
+    await account.getByRole("button", { name: "Retirer" }).click();
+    await expect(account).toHaveCount(0);
+    expect((await resto.goto("/app/le-petit-test"))?.status()).toBe(404);
+    await resto.goto("/");
+    await resto.waitForURL("**/app/maison-l");
   });
 
   await test.step("the day after a visit, the customer is thanked automatically", async () => {
     // Set up by the platform admin only: emails, then "Après la visite".
-    await admin.goto("/admin/maison-l");
+    await admin.goto("/admin/reservations/maison-l");
     await admin.fill('input[name="email_from"]', "reservations@maison-l.test");
     await admin.fill('input[name="brevo_key"]', "xkeysib-e2e-dummy");
     await admin.check('input[name="thank_you"]');
@@ -293,7 +323,7 @@ test("admin → restaurant → booking from the website → restaurateur", async
 
   await test.step("special nights: the admin's button, the restaurateur's dates, the customer's choice", async () => {
     const THURSDAY = nextWeekday(4, 9); // Maison L: lunch and dinner (19h–23h)
-    await admin.goto("/admin/maison-l");
+    await admin.goto("/admin/reservations/maison-l");
     await admin.check('input[name="special_enabled"]');
     await admin.fill('input[name="special_label"]', "Open Wings");
     await admin.fill('input[name="special_description"]', "Ailes de poulet à volonté");

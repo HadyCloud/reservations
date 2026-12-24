@@ -8,20 +8,21 @@ import type { ReactNode } from "react";
 export function NavLink({
   href,
   exact,
+  also = [],
   icon,
   children,
 }: {
   href: string;
+  /** Active on this address only, not on everything under it. */
   exact?: boolean;
+  /** Other addresses that belong to this tab. */
+  also?: string[];
   icon?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const active = exact
-    ? pathname === href ||
-      pathname.startsWith(`${href}/reservations`) ||
-      pathname.startsWith(`${href}/customers`)
-    : pathname.startsWith(href);
+  const active =
+    (exact ? pathname === href : pathname.startsWith(href)) || also.some((path) => pathname.startsWith(path));
   return (
     <Link
       href={href}

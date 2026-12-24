@@ -29,7 +29,7 @@ export async function forgotAction(_: ActionState, data: FormData): Promise<Acti
   if (!user) return done;
   const membership = await database
     .prepare(
-      `SELECT r.id FROM memberships m JOIN restaurants r ON r.id = m.restaurant_id
+      `SELECT r.id FROM client_members m JOIN restaurants r ON r.client_id = m.client_id
        WHERE m.user_id = ? AND r.email_from IS NOT NULL AND r.brevo_key_enc IS NOT NULL LIMIT 1`,
     )
     .bind(user.id)

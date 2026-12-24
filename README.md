@@ -11,8 +11,12 @@ Online reservations for the restaurants whose websites we build. One platform, m
   if automatic confirmation is turned off), day-by-day planning with a calendar,
   filters (Tout · En attente · À venir · Terminées · Annulées), customer sheets, edits, phone bookings, settings.
   Customers are told by email (the restaurant's own Brevo account) or by a one-tap SMS / WhatsApp message.
-- **Platform admin** (`/admin`, us): add a client restaurant (name, website, capacity, hours, reservation email and
-  phone, its Brevo settings, the restaurateur's account) and get the code to paste into its website.
+- **Platform admin** (`/admin`, us), one section per service. *Réservations* (`/admin/reservations`): add a client
+  restaurant (name, website, capacity, hours, reservation email and phone, its Brevo settings, the restaurateur's
+  account) and get the code to paste into its website.
+
+A **client** (`clients`) is one establishment: it owns its accounts (`client_members`) and has one or more services.
+The restaurateur has a single account, and their space (`/app/<slug>`) shows the tabs of the services they have.
 
 Maison L (Lille) is the first restaurant.
 
@@ -25,12 +29,12 @@ The code is split so that each service stays on its own:
 
 | Path | What |
 |---|---|
-| `src/core` | Shared by every service: accounts, sessions, invitations, encryption, rate limits, clean-up, and the shared components (`src/core/components`) |
+| `src/core` | Shared by every service: clients and their accounts, sessions, invitations, encryption, rate limits, clean-up, and the shared components (`src/core/components`) |
 | `src/modules/reservations` | The booking service: times and capacity (`slots.ts`, `capacity.ts`: pure, unit-tested), SQL (`repo.ts`: every business query is scoped by `restaurant_id`), emails, thank-you emails, GDPR |
 | `src/app/r/[slug]` | Public booking form (+ `public/embed.js`, the loader pasted in websites) |
 | `src/app/api/r/[slug]` | Availability and booking API used by the form |
-| `src/app/app/[slug]` | Restaurant space |
-| `src/app/admin` | Platform admin |
+| `src/app/app/[slug]` | Client's space: the layout picks the tabs from the client's services |
+| `src/app/admin` | Platform admin: one folder per section, plus the accounts card they share (`AccountsCard.tsx`) |
 | `src/app/globals.css`, `src/core/components/ui.tsx` | Design ("Bordeaux & crème"): colour tokens (linen background, cream sections, bordeaux accents), shared components. The public form keeps the restaurant's colours |
 | `migrations/` | D1 schema (applied on every deploy) |
 | `worker.ts` | Wraps the OpenNext worker: per-restaurant framing rules (`frame-ancestors`) and the monthly cron |
@@ -133,7 +137,7 @@ restaurant website through the embed code, acceptance, refusal, capacity, isolat
 
 ## Adding a restaurant
 
-1. `/admin` → **Nouveau restaurant**: name, website, capacity, hours, reservation email (receives the requests and
+1. `/admin` → *Réservations* → **Nouveau restaurant**: name, website, capacity, hours, reservation email (receives the requests and
    the customers' replies), phone (optional), restaurateur's email. For Maison L you can instead run
    `pnpm seed:maison-l --remote --allow=<site preview address>` and add the restaurateur in its sheet.
 2. **Emails**: in the restaurant's Brevo account, add and validate the sender address (menu Expéditeurs), create an
