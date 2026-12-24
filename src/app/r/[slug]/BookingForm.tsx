@@ -384,8 +384,10 @@ export function BookingForm({
         </p>
       ) : (
         <>
-          <div className={`grid gap-4 ${isGroup ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
-            <div>
+          <div
+            className={`grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 ${isGroup ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}
+          >
+            <div className="col-span-2 sm:col-span-1">
               <label className="resa-label" htmlFor={`${id}-date`}>
                 {s.date}
                 <Required />
@@ -419,7 +421,7 @@ export function BookingForm({
                 />
               )}
             </div>
-            <div>
+            <div className={isGroup ? "col-span-2 sm:col-span-1" : "min-w-0"}>
               <label className="resa-label" htmlFor={`${id}-party`}>
                 {s.party}
                 <Required />
@@ -441,7 +443,7 @@ export function BookingForm({
               </select>
             </div>
             {!isGroup && (
-              <div>
+              <div className="min-w-0">
                 <label className="resa-label" htmlFor={`${id}-time`}>
                   {s.time}
                   <Required />
@@ -491,7 +493,9 @@ export function BookingForm({
           ) : (
             <>
               {(timeStatus || specialHint || hoursLine || errors.time) && (
-                <div className="-mt-2 space-y-1">
+                <div
+                  className={`-mt-2 space-y-1 ${timeStatus || specialHint || errors.time ? "" : "max-sm:hidden"}`}
+                >
                   {timeStatus && (
                     <p id={`${id}-time-status`} className="text-[0.9rem]">
                       {timeStatus}
@@ -503,7 +507,11 @@ export function BookingForm({
                     </p>
                   )}
                   {hoursLine && (
-                    <p id={`${id}-hours`} className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+                    <p
+                      id={`${id}-hours`}
+                      className="text-[0.8125rem] max-sm:hidden"
+                      style={{ color: "var(--resa-muted)" }}
+                    >
                       {hoursLine}
                     </p>
                   )}
@@ -547,7 +555,7 @@ export function BookingForm({
                   />
                   {err("email")}
                 </div>
-                <div>
+                <div className="max-sm:hidden">
                   <label className="resa-label" htmlFor={`${id}-phone`}>
                     {s.phone}
                   </label>
@@ -595,7 +603,7 @@ export function BookingForm({
                 </p>
               )}
 
-              <p className="text-[0.8125rem]" style={{ color: "var(--resa-muted)" }}>
+              <p className="text-[0.8125rem] max-sm:hidden" style={{ color: "var(--resa-muted)" }}>
                 {s.requiredNote}
               </p>
 

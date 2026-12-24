@@ -119,9 +119,14 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(form.locator('optgroup[label="Midi"]')).toHaveCount(1);
     await expect(form.locator('optgroup[label="Soir"]')).toHaveCount(1);
     await expect(form.getByText(/Service \d/)).toHaveCount(0);
-    await expect(
-      form.getByText("Midi : 12h–15h · Soir : 19h–23h. Dernière réservation 1h avant la fermeture."),
-    ).toBeVisible();
+    // On a phone the form is short: no hours line, no phone field, no "required fields" note,
+    // and the number of guests sits next to the time.
+    await expect(form.getByText("Midi : 12h–15h · Soir : 19h–23h.", { exact: false })).toBeHidden();
+    await expect(form.locator('input[name="phone"]')).toBeHidden();
+    await expect(form.getByText("Champs obligatoires", { exact: false })).toBeHidden();
+    const partyBox = await form.getByLabel("Nombre de personnes").boundingBox();
+    const timeBox = await form.getByLabel("Heure").boundingBox();
+    expect(Math.abs((partyBox?.y ?? 0) - (timeBox?.y ?? 1))).toBeLessThan(2);
     await form.getByLabel("Heure").selectOption("20:00");
     // Only the name and the email are mandatory (the phone number and the note are optional).
     await form.locator('button[type="submit"]').click();
@@ -130,7 +135,6 @@ test("admin → restaurant → booking from the website → restaurateur", async
       form.locator(`#${await form.locator('input[name="phone"]').getAttribute("id")}-err`),
     ).toHaveCount(0);
     await form.locator('input[name="name"]').fill("Camille Martin");
-    await form.locator('input[name="phone"]').fill("06 11 22 33 44");
     await form.locator('input[name="email"]').fill("camille@example.com");
     await form.locator('textarea[name="note"]').fill("Anniversaire");
     const before = await page
@@ -174,11 +178,6 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await resto.getByText("Camille Martin").first().click();
     await expect(resto.getByText("Confirmée").first()).toBeVisible();
     await expect(resto.getByText("Réservée en ligne (confirmée automatiquement)")).toBeVisible();
-    const sms = decodeURIComponent(
-      (await resto.locator('a[href^="sms:"]').first().getAttribute("href")) ?? "",
-    );
-    expect(sms).toContain("sms:+33611223344");
-    expect(sms).toContain("20h");
     await resto.goto(`/app/maison-l?date=${TUESDAY}`);
     await expect(resto.getByText("2 couverts réservés")).toBeVisible();
   });
