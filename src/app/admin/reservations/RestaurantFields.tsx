@@ -1,3 +1,4 @@
+import type { Client } from "@/core/clients";
 import { Card, Field, SelectField, TextArea } from "@/core/components/ui";
 import { HoursEditor } from "@/modules/reservations/components/HoursEditor";
 import { formatPhone } from "@/modules/reservations/phone";
@@ -18,8 +19,19 @@ export const STARTER_HOURS: WeekHours = {
   6: [LUNCH, DINNER],
 };
 
-/** Fields shared by "Nouveau restaurant" and the restaurant sheet in /admin. */
-export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant }) {
+/**
+ * Fields shared by "Nouveau restaurant" and the restaurant sheet in /admin. `client`: the new restaurant belongs
+ * to a client who already exists, with its website.
+ */
+export function RestaurantFields({
+  restaurant: r,
+  client,
+  website,
+}: {
+  restaurant?: Restaurant;
+  client?: Client | null;
+  website?: string;
+}) {
   return (
     <>
       <Card className="space-y-4">
@@ -30,10 +42,11 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
             name="name"
             required
             maxLength={80}
-            defaultValue={r?.name}
+            defaultValue={r?.name ?? client?.name}
             placeholder="Maison L"
           />
-          {!r && (
+          {client && <input type="hidden" name="client" value={client.slug} />}
+          {!r && !client && (
             <Field
               label="Identifiant (dans le lien)"
               name="slug"
@@ -48,7 +61,7 @@ export function RestaurantFields({ restaurant: r }: { restaurant?: Restaurant })
             name="website"
             type="url"
             required
-            defaultValue={r?.website}
+            defaultValue={r?.website ?? website}
             placeholder="https://www.restaurant.fr"
             hint="Le formulaire ne s'affiche que sur ce site (avec ou sans www)."
           />

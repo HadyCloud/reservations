@@ -1,4 +1,4 @@
-import { CalendarDays, LogOut, Plus } from "lucide-react";
+import { CalendarDays, Globe, LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { requirePlatformAdmin } from "@/core/auth";
@@ -31,11 +31,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             </form>
           </div>
           <nav aria-label="Navigation admin" className="-mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5">
-            <NavLink href="/admin/reservations" exact icon={<CalendarDays aria-hidden="true" />}>
+            <NavLink href="/admin/reservations" icon={<CalendarDays aria-hidden="true" />}>
               Réservations
             </NavLink>
-            <NavLink href="/admin/reservations/new" icon={<Plus aria-hidden="true" />}>
-              Nouveau restaurant
+            <NavLink href="/admin/sites" icon={<Globe aria-hidden="true" />}>
+              Sites web
             </NavLink>
           </nav>
         </div>

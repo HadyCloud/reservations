@@ -13,8 +13,11 @@ const loginFormat = new Intl.DateTimeFormat("fr-FR", {
   minute: "2-digit",
 });
 
-/** The accounts of a client: activation links, access, new account. One account opens all its services. */
-export async function AccountsCard({ client }: { client: Client }) {
+/**
+ * The accounts of a client: activation links, access, new account. One account opens all its services.
+ * Without `bookings`, there is no role to choose: "Équipe" only gives access to them.
+ */
+export async function AccountsCard({ client, bookings }: { client: Client; bookings: boolean }) {
   const members = await listMembers(db(), client.id);
   return (
     <Card className="space-y-4">
@@ -67,10 +70,12 @@ export async function AccountsCard({ client }: { client: Client }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Email" name="email" type="email" required autoComplete="off" />
           <Field label="Nom (facultatif)" name="name" autoComplete="off" />
-          <SelectField label="Rôle" name="role" defaultValue="owner" className="sm:col-span-2">
-            <option value="owner">Responsable (réglages compris)</option>
-            <option value="staff">Équipe (réservations seulement)</option>
-          </SelectField>
+          {bookings && (
+            <SelectField label="Rôle" name="role" defaultValue="owner" className="sm:col-span-2">
+              <option value="owner">Responsable (carte et réglages compris)</option>
+              <option value="staff">Équipe (réservations seulement)</option>
+            </SelectField>
+          )}
         </div>
         <SubmitButton variant="secondary" pendingLabel="Ajout…">
           Ajouter et inviter

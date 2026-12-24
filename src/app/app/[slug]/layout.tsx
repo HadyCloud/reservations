@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, LogOut, Plus, Settings, Shield } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, LogOut, Plus, Settings, Shield, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireClient } from "@/core/auth";
@@ -6,9 +6,11 @@ import { logoutAction } from "@/core/auth-actions";
 import { userClients } from "@/core/clients";
 import { APP_VIEWPORT, headerLinkClass, Monogram } from "@/core/components/brand";
 import { NavLink } from "@/core/components/NavLink";
+import { cx } from "@/core/components/ui";
 import { db } from "@/core/env";
 import { zonedNow } from "@/core/time";
-import { countPending, getRestaurantByClient } from "@/modules/reservations/repo";
+import { countPending } from "@/modules/reservations/repo";
+import { clientServices } from "./services";
 
 export const viewport = APP_VIEWPORT;
 
@@ -26,30 +28,26 @@ export default async function ClientLayout({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { user, client, role } = await requireClient(slug);
-  const [restaurant, others] = await Promise.all([
-    getRestaurantByClient(db(), client.id),
-    role === "admin" ? [] : userClients(db(), user.id),
-  ]);
+  const { user, client, role, restaurant, menu } = await clientServices(slug);
+  const others = role === "admin" ? [] : await userClients(db(), user.id);
   const pending = restaurant
     ? await countPending(db(), restaurant.id, zonedNow(new Date(), restaurant.timezone).date)
     : 0;
   const base = `/app/${slug}`;
   // No "Intégration" here: putting the form on the restaurant's website is done by the platform admin
   // (code on the admin restaurant page).
-  const nav = restaurant
-    ? [
-        {
-          href: base,
-          label: "Réservations",
-          exact: true,
-          also: [`${base}/reservations`, `${base}/customers`],
-          icon: <CalendarDays aria-hidden="true" />,
-        },
-        { href: `${base}/new`, label: "Ajouter", icon: <Plus aria-hidden="true" /> },
-        { href: `${base}/settings`, label: "Réglages", icon: <Settings aria-hidden="true" /> },
-      ]
-    : [];
+  const nav = [
+    restaurant && {
+      href: base,
+      label: "Réservations",
+      exact: true,
+      also: [`${base}/reservations`, `${base}/customers`],
+      icon: <CalendarDays aria-hidden="true" />,
+    },
+    restaurant && { href: `${base}/new`, label: "Ajouter", icon: <Plus aria-hidden="true" /> },
+    menu && { href: `${base}/carte`, label: "Ma carte", icon: <UtensilsCrossed aria-hidden="true" /> },
+    restaurant && { href: `${base}/settings`, label: "Réglages", icon: <Settings aria-hidden="true" /> },
+  ].filter((tab) => tab !== null && tab !== false);
   return (
     <div className="app-shell">
       <header className="app-header sticky top-0 z-20 shadow-[0_10px_30px_-18px_rgb(0_0_0/0.7)]">
@@ -99,7 +97,11 @@ export default async function ClientLayout({
           </div>
           <nav
             aria-label="Navigation du restaurant"
-            className="-mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5"
+            className={cx(
+              "-mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5",
+              // All the tabs fit on a phone without scrolling.
+              nav.length > 3 && "max-sm:gap-0 max-sm:[&_a]:px-2 max-sm:[&_svg]:hidden",
+            )}
           >
             {nav.map(({ label, ...link }) => (
               <NavLink key={link.href} {...link}>

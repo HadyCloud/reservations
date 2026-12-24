@@ -1,4 +1,4 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 
 /** A client of the platform: one establishment, with one or more services. Its space is /app/<slug>. */
 export type Client = { id: number; slug: string; name: string };
@@ -17,6 +17,11 @@ export type Member = {
 
 export async function getClientBySlug(db: D1Database, slug: string): Promise<Client | null> {
   return db.prepare("SELECT id, slug, name FROM clients WHERE slug = ?").bind(slug).first<Client>();
+}
+
+/** Statement, to run in the same batch as the client's first service: created together or not at all. */
+export function insertClient(db: D1Database, client: { slug: string; name: string }): D1PreparedStatement {
+  return db.prepare("INSERT INTO clients (slug, name) VALUES (?, ?)").bind(client.slug, client.name);
 }
 
 /** The clients whose space this user can open, by name. */

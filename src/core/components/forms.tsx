@@ -57,6 +57,7 @@ export function SubmitButton({
   name,
   value,
   confirm,
+  disabled = false,
 }: {
   children: ReactNode;
   pendingLabel?: string;
@@ -65,6 +66,7 @@ export function SubmitButton({
   name?: string;
   value?: string;
   confirm?: string;
+  disabled?: boolean;
 }) {
   const status = useFormStatus();
   const inActionForm = useContext(PendingContext);
@@ -74,7 +76,7 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
-      disabled={pending}
+      disabled={pending || disabled}
       className={buttonClass(variant, className)}
       onClick={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();

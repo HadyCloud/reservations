@@ -10,6 +10,7 @@ import { baseUrl } from "@/core/request";
 import { EmbedBuilder } from "@/modules/reservations/components/EmbedBuilder";
 import { canEmail } from "@/modules/reservations/email";
 import { getRestaurantByClient } from "@/modules/reservations/repo";
+import { getWebsiteByClient } from "@/modules/websites/repo";
 import { AccountsCard } from "../../AccountsCard";
 import { testEmailAction, updateRestaurantAction } from "../actions";
 import { RestaurantFields } from "../RestaurantFields";
@@ -39,7 +40,7 @@ export default async function AdminRestaurantPage({
   const client = await getClientBySlug(db(), slug);
   const r = client && (await getRestaurantByClient(db(), client.id));
   if (!r) notFound();
-  const origin = await baseUrl();
+  const [origin, site] = await Promise.all([baseUrl(), getWebsiteByClient(db(), client.id)]);
   const emailReady = canEmail(r);
 
   return (
@@ -52,6 +53,12 @@ export default async function AdminRestaurantPage({
                 Voir le formulaire
                 <ExternalLink aria-hidden="true" />
               </a>
+              <Link
+                href={site ? `/admin/sites/${slug}` : `/admin/sites/new?client=${slug}`}
+                className={buttonClass("secondary")}
+              >
+                {site ? "Fiche du site web" : "Ajouter son site web"}
+              </Link>
               <Link href={`/app/${slug}`} className={buttonClass("primary")}>
                 Ouvrir l&apos;espace restaurant
                 <ArrowRight aria-hidden="true" />
@@ -91,7 +98,7 @@ export default async function AdminRestaurantPage({
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <AccountsCard client={client} />
+        <AccountsCard client={client} bookings />
 
         <Card className="space-y-4">
           <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Emails</h2>

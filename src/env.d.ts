@@ -15,5 +15,8 @@ declare global {
     PUBLIC_URL?: string;
     /** "1" in the local end-to-end tests only: emails are logged instead of sent. */
     EMAIL_DRY_RUN?: string;
+    /** Local end-to-end tests only: a fake GitHub, for the API and for the page that creates the GitHub App. */
+    GITHUB_API_URL?: string;
+    GITHUB_WEB_URL?: string;
   }
 }

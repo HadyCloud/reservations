@@ -4,9 +4,23 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { rmSync } from "node:fs";
+import { FakeGithub } from "../tests/fake-github.ts";
+import { jpeg, MENU } from "../tests/menu-fixture.ts";
 
 const PERSIST = ".wrangler/e2e";
 const PORT = "8788";
+
+// GitHub, Cloudflare's build and the public website of the first repository, all fake: tests/fake-github.ts.
+const github = new FakeGithub();
+for (const repo of ["locabey/site-seul", "locabey/maison-l"]) {
+  github.add(repo, {
+    "content/carte.json": `${JSON.stringify(MENU, null, 2)}\n`,
+    "public/images/houmous-480.jpg": Buffer.from(jpeg(480, 480), "base64"),
+    "src/index.ts": "// the website",
+  });
+}
+await github.start(4100);
+
 // Test-only values, never used outside this local server.
 const VARS = {
   SETUP_TOKEN: "e2e-setup",
@@ -15,6 +29,8 @@ const VARS = {
   PUBLIC_URL: `http://127.0.0.1:${PORT}`,
   // Emails are logged instead of sent (no Brevo call from the tests).
   EMAIL_DRY_RUN: "1",
+  GITHUB_API_URL: github.url,
+  GITHUB_WEB_URL: github.url,
 };
 
 rmSync(PERSIST, { recursive: true, force: true });

@@ -10,11 +10,11 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AutoRefresh } from "@/core/components/AutoRefresh";
-import { Badge, buttonClass, Card, cx, iconButtonClass, inputClass } from "@/core/components/ui";
+import { Badge, buttonClass, Card, cx, iconButtonClass, inputClass, Notice } from "@/core/components/ui";
 import { db } from "@/core/env";
 import { addDays, formatDate, formatTime, isDate, toMinutes, zonedNow } from "@/core/time";
-import { requireRestaurant } from "@/modules/reservations/access";
 import { Calendar } from "@/modules/reservations/components/Calendar";
 import { CalendarPopover } from "@/modules/reservations/components/CalendarPopover";
 import { formatPhone } from "@/modules/reservations/phone";
@@ -37,15 +37,21 @@ import {
 } from "@/modules/reservations/status";
 import { changeStatusAction } from "./actions";
 import { PendingButtons } from "./StatusButtons";
+import { clientServices } from "./services";
 
 type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
 };
 
+/** Entry of the client's space: the bookings of the day, or the menu for a client without bookings. */
 export default async function DayPage({ params, searchParams }: Props) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const { restaurant } = await requireRestaurant(slug);
+  const { restaurant, menu } = await clientServices(slug);
+  if (!restaurant) {
+    if (menu) redirect(`/app/${slug}/carte`);
+    return <Notice>Votre espace est en cours de préparation. Vous y retrouverez bientôt votre carte.</Notice>;
+  }
   const now = zonedNow(new Date(), restaurant.timezone);
   const search = (sp.q ?? "").trim().slice(0, 60);
   const allDates = sp.date === "all" || Boolean(search);

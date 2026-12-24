@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ActionState, fail, ok } from "@/core/action-state";
 import { requirePlatformAdmin } from "@/core/auth";
-import { getClientBySlug } from "@/core/clients";
+import { getClientBySlug, insertClient } from "@/core/clients";
 import { encryptSecret } from "@/core/crypto";
 import { db, encryptionKey } from "@/core/env";
 import { baseUrl } from "@/core/request";
-import { isEmail, originOf, slugify } from "@/core/validation";
+import { isEmail, originOf } from "@/core/validation";
 import { canEmail, sendRestaurantEmail } from "@/modules/reservations/email";
 import { testEmail, thankYouEmail } from "@/modules/reservations/emails";
 import { normalizePhone } from "@/modules/reservations/phone";
@@ -22,6 +22,7 @@ import {
   specialSchema,
 } from "@/modules/reservations/settings";
 import { inviteMember } from "../invite";
+import { clientFor } from "../new-client";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 
@@ -146,15 +147,16 @@ export async function createRestaurantAction(_: ActionState, data: FormData): Pr
   const p = parseDetails(data);
   if (!p.ok) return p.state;
   const d = p.d;
-  const slug = slugify(str(data, "slug") || d.name);
-  if (!slug) return fail("Identifiant invalide.");
-  const ownerEmail = str(data, "owner_email").toLowerCase();
-  if (!isEmail(ownerEmail)) return fail("Email du restaurateur invalide.");
+  const target = await clientFor({ existing: str(data, "client"), slug: str(data, "slug"), name: d.name });
+  if (!target.ok) return fail(target.message);
+  const { slug } = target;
   const database = db();
-  // "new" is the address of the creation page.
-  if (slug === "new" || (await getClientBySlug(database, slug))) {
-    return fail(`L'identifiant « ${slug} » est déjà pris : choisissez-en un autre.`);
+  if (target.client && (await getRestaurantByClient(database, target.client.id))) {
+    return fail(`${target.client.name} a déjà les réservations.`);
   }
+  // A client who already has an account keeps it: nobody else to invite.
+  const ownerEmail = str(data, "owner_email").toLowerCase();
+  if (ownerEmail ? !isEmail(ownerEmail) : !target.client) return fail("Email du restaurateur invalide.");
   const brevoEnc = d.brevoKey ? await encryptSecret(d.brevoKey, encryptionKey()) : null;
   const duration = settingsSchema.shape.durationMin.safeParse(str(data, "durationMin"));
   const settings = {
@@ -166,7 +168,9 @@ export async function createRestaurantAction(_: ActionState, data: FormData): Pr
   };
   // The client and its booking service, together or not at all.
   await database.batch([
-    database.prepare("INSERT INTO clients (slug, name) VALUES (?, ?)").bind(slug, d.name),
+    target.client
+      ? database.prepare("UPDATE clients SET name = ? WHERE slug = ?").bind(d.name, slug)
+      : insertClient(database, { slug, name: d.name }),
     database
       .prepare(
         `INSERT INTO restaurants (client_id, slug, name, website, allowed_origins, capacity, hours, settings,
@@ -191,12 +195,13 @@ export async function createRestaurantAction(_: ActionState, data: FormData): Pr
   ]);
   const client = await getClientBySlug(database, slug);
   if (!client) return fail("Création impossible.");
+  revalidatePath("/admin", "layout");
+  if (!ownerEmail) redirect(`/admin/reservations/${slug}?created=1`);
   const member = await inviteMember(client, {
     email: ownerEmail,
     name: str(data, "owner_name"),
     role: "owner",
   });
-  revalidatePath("/admin", "layout");
   // The activation link is never put in a URL: when it could not be emailed, the admin generates it on the next page.
   redirect(
     `/admin/reservations/${slug}?created=1&invite=${member.emailed ? "sent" : member.link ? "manual" : "existing"}`,
