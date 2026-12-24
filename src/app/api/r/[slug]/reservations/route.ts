@@ -1,9 +1,9 @@
-import { createWebBooking } from "@/lib/booking";
-import { canEmail } from "@/lib/email";
-import { db } from "@/lib/env";
-import { getRestaurantBySlug } from "@/lib/repo";
-import { baseUrl, clientIp } from "@/lib/request";
-import { bookingRequestSchema } from "@/lib/validation";
+import { db } from "@/core/env";
+import { baseUrl, clientIp } from "@/core/request";
+import { createWebBooking } from "@/modules/reservations/booking";
+import { canEmail } from "@/modules/reservations/email";
+import { getRestaurantBySlug } from "@/modules/reservations/repo";
+import { bookingRequestSchema } from "@/modules/reservations/validation";
 
 const STATUS = { full: 409, slot: 409, group: 422, rate: 429, captcha: 403 } as const;
 

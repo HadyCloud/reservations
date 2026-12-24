@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { hmac, randomToken } from "./crypto";
 import { db, sessionSecret } from "./env";
-import { getRestaurantBySlug, type Restaurant } from "./repo";
 
 const COOKIE = "resa_session";
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -63,36 +62,6 @@ export async function requirePlatformAdmin(): Promise<User> {
   const user = await requireUser();
   if (!user.is_platform_admin) notFound();
   return user;
-}
-
-/**
- * The restaurant behind /app/[slug], if the signed-in user may manage it (member or platform admin).
- * Anyone else gets a 404, so the existence of other restaurants is not revealed.
- */
-export const requireRestaurant = cache(
-  async (slug: string): Promise<{ user: User; restaurant: Restaurant; role: Role }> => {
-    const user = await requireUser();
-    const restaurant = await getRestaurantBySlug(db(), slug);
-    if (!restaurant) notFound();
-    if (user.is_platform_admin) return { user, restaurant, role: "admin" };
-    const m = await db()
-      .prepare("SELECT role FROM memberships WHERE user_id = ? AND restaurant_id = ?")
-      .bind(user.id, restaurant.id)
-      .first<{ role: "owner" | "staff" }>();
-    if (!m) notFound();
-    return { user, restaurant, role: m.role };
-  },
-);
-
-export async function userRestaurants(userId: number): Promise<{ slug: string; name: string }[]> {
-  const { results } = await db()
-    .prepare(
-      `SELECT r.slug, r.name FROM memberships m JOIN restaurants r ON r.id = m.restaurant_id
-       WHERE m.user_id = ? ORDER BY r.name`,
-    )
-    .bind(userId)
-    .all<{ slug: string; name: string }>();
-  return results;
 }
 
 const TOKEN_TTL = { invite: 14 * 24 * 60 * 60 * 1000, reset: 2 * 60 * 60 * 1000 } as const;

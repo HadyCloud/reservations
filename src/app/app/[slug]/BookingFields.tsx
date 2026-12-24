@@ -1,5 +1,5 @@
-import { Field, Label, SelectField, TextArea } from "@/components/ui";
-import { formatPhone } from "@/lib/phone";
+import { Field, Label, SelectField, TextArea } from "@/core/components/ui";
+import { formatPhone } from "@/modules/reservations/phone";
 
 export type BookingDefaults = {
   firstName?: string;

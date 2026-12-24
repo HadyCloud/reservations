@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type ActionState, fail, ok } from "@/lib/action-state";
-import { requireRestaurant } from "@/lib/auth";
-import { notifyCustomer } from "@/lib/booking";
-import { fits, peakLoad } from "@/lib/capacity";
-import { db } from "@/lib/env";
-import { normalizePhone } from "@/lib/phone";
+import { type ActionState, fail, ok } from "@/core/action-state";
+import { db } from "@/core/env";
+import { addDays, isDate, toMinutes, zonedNow } from "@/core/time";
+import { requireRestaurant } from "@/modules/reservations/access";
+import { notifyCustomer } from "@/modules/reservations/booking";
+import { fits, peakLoad } from "@/modules/reservations/capacity";
+import { normalizePhone } from "@/modules/reservations/phone";
 import {
   getReservation,
   holdsForDay,
@@ -15,12 +16,16 @@ import {
   logEvent,
   setStatus,
   upsertCustomer,
-} from "@/lib/repo";
-import { hoursSchema, settingsSchema } from "@/lib/settings";
-import { addSpecialDate, removeSpecialDate, specialLabelFor, specialOn } from "@/lib/special";
-import type { Status } from "@/lib/status";
-import { addDays, isDate, toMinutes, zonedNow } from "@/lib/time";
-import { staffBookingSchema } from "@/lib/validation";
+} from "@/modules/reservations/repo";
+import { hoursSchema, settingsSchema } from "@/modules/reservations/settings";
+import {
+  addSpecialDate,
+  removeSpecialDate,
+  specialLabelFor,
+  specialOn,
+} from "@/modules/reservations/special";
+import type { Status } from "@/modules/reservations/status";
+import { staffBookingSchema } from "@/modules/reservations/validation";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 

@@ -1,4 +1,4 @@
-import { env } from "./env";
+import { env } from "@/core/env";
 
 /**
  * Verifies a Turnstile token server-side. Without a secret key configured (local dev, before setup)
@@ -23,4 +23,11 @@ export async function verifyTurnstile(token: string, ip: string): Promise<boolea
     console.error("[turnstile]", e);
     return false;
   }
+}
+
+/** Cloudflare's always-pass test key when no real key is configured (local dev, first deploy). */
+export function turnstileSiteKey(): string | null {
+  return (
+    env().TURNSTILE_SITE_KEY || (process.env.NODE_ENV !== "production" ? "1x00000000000000000000AA" : null)
+  );
 }

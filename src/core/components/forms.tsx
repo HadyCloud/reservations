@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, startTransition, useActionState, useContext, useState } from "react";
 import { useFormStatus } from "react-dom";
-import type { ActionState } from "@/lib/action-state";
+import type { ActionState } from "../action-state";
 import { type ButtonVariant, buttonClass, inputClass, Notice } from "./ui";
 
 const PendingContext = createContext(false);

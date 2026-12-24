@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { formatDate } from "@/lib/time";
-import { cx } from "./ui";
+import { cx } from "@/core/components/ui";
+import { formatDate } from "@/core/time";
 
 const DAYS = ["L", "M", "M", "J", "V", "S", "D"];
 

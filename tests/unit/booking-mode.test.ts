@@ -1,5 +1,5 @@
-import { restaurantNewBookingEmail } from "@/lib/emails";
-import { DEFAULT_SETTINGS, parseSettings } from "@/lib/settings";
+import { restaurantNewBookingEmail } from "@/modules/reservations/emails";
+import { DEFAULT_SETTINGS, parseSettings } from "@/modules/reservations/settings";
 
 describe("automatic confirmation setting", () => {
   it("is on by default, also for restaurants saved before it existed", () => {

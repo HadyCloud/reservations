@@ -1,8 +1,8 @@
+import { formatDate, formatTime } from "@/core/time";
 import type { EmailContent } from "./email";
 import { strings } from "./i18n";
 import { fullName } from "./names";
 import { formatPhone } from "./phone";
-import { formatDate, formatTime } from "./time";
 import type { Lang } from "./validation";
 
 export function escapeHtml(s: string): string {

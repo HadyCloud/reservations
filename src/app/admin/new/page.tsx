@@ -1,6 +1,6 @@
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Card, Field, PageTitle } from "@/components/ui";
-import { requirePlatformAdmin } from "@/lib/auth";
+import { requirePlatformAdmin } from "@/core/auth";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Card, Field, PageTitle } from "@/core/components/ui";
 import { createRestaurantAction } from "../actions";
 import { RestaurantFields } from "../RestaurantFields";
 

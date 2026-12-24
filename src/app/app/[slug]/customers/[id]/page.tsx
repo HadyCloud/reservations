@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, buttonClass, Card, TextArea } from "@/components/ui";
-import { requireRestaurant } from "@/lib/auth";
-import { db } from "@/lib/env";
-import { formatPhone, realPhone } from "@/lib/phone";
-import { customerHistory, getCustomer } from "@/lib/repo";
-import { displayStatus, STATUS_LABELS } from "@/lib/status";
-import { formatDate, formatTime, zonedNow } from "@/lib/time";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Badge, buttonClass, Card, TextArea } from "@/core/components/ui";
+import { db } from "@/core/env";
+import { formatDate, formatTime, zonedNow } from "@/core/time";
+import { requireRestaurant } from "@/modules/reservations/access";
+import { formatPhone, realPhone } from "@/modules/reservations/phone";
+import { customerHistory, getCustomer } from "@/modules/reservations/repo";
+import { displayStatus, STATUS_LABELS } from "@/modules/reservations/status";
 import { customerNoteAction } from "../../actions";
 
 export default async function CustomerPage({ params }: { params: Promise<{ slug: string; id: string }> }) {

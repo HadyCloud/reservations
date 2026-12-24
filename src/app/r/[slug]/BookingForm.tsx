@@ -1,10 +1,10 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
-import { strings } from "@/lib/i18n";
-import { openingHoursLine, periodOf } from "@/lib/slots";
-import { formatDate, formatTime, toMinutes } from "@/lib/time";
-import type { Lang } from "@/lib/validation";
+import { formatDate, formatTime, toMinutes } from "@/core/time";
+import { strings } from "@/modules/reservations/i18n";
+import { openingHoursLine, periodOf } from "@/modules/reservations/slots";
+import type { Lang } from "@/modules/reservations/validation";
 
 type Slot = { time: string; service: number; available: boolean };
 type Availability = {

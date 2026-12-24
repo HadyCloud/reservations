@@ -1,5 +1,5 @@
-import { monthlyCleanup } from "@/lib/gdpr";
-import { upsertCustomer } from "@/lib/repo";
+import { monthlyCleanup } from "@/modules/reservations/gdpr";
+import { upsertCustomer } from "@/modules/reservations/repo";
 import { createTestDb, insertRestaurant } from "./d1-shim";
 
 describe("monthlyCleanup", () => {

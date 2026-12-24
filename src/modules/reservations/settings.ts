@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isTime, toMinutes, type Weekday } from "./time";
+import { isTime, toMinutes, type Weekday } from "@/core/time";
 
 export type ServiceWindow = { open: string; close: string };
 /** Opening hours per weekday, 0 = Sunday. A day without windows is closed. */

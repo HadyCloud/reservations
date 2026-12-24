@@ -1,4 +1,4 @@
-import { decryptSecret, encryptSecret, hashPassword, hmac, randomToken, verifyPassword } from "@/lib/crypto";
+import { decryptSecret, encryptSecret, hashPassword, hmac, randomToken, verifyPassword } from "@/core/crypto";
 
 describe("crypto", () => {
   it("hashes and verifies passwords", async () => {

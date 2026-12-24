@@ -148,7 +148,7 @@
   }
 }
 
-/* Public booking form. Colours come from the integration code (see src/lib/theme.ts). */
+/* Public booking form. Colours come from the integration code (see src/modules/reservations/theme.ts). */
 .resa {
   /* Opaque mix, strong enough for small text (≥ 4.5:1 on the integration's background). */
   --resa-muted: color-mix(in srgb, var(--resa-fg) 80%, var(--resa-bg));

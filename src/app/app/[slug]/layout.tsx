@@ -1,13 +1,13 @@
 import { ArrowLeftRight, CalendarDays, LogOut, Plus, Settings, Shield } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { APP_VIEWPORT, headerLinkClass, Monogram } from "@/components/brand";
-import { NavLink } from "@/components/NavLink";
-import { requireRestaurant, userRestaurants } from "@/lib/auth";
-import { logoutAction } from "@/lib/auth-actions";
-import { db } from "@/lib/env";
-import { countPending } from "@/lib/repo";
-import { zonedNow } from "@/lib/time";
+import { logoutAction } from "@/core/auth-actions";
+import { APP_VIEWPORT, headerLinkClass, Monogram } from "@/core/components/brand";
+import { NavLink } from "@/core/components/NavLink";
+import { db } from "@/core/env";
+import { zonedNow } from "@/core/time";
+import { requireRestaurant, userRestaurants } from "@/modules/reservations/access";
+import { countPending } from "@/modules/reservations/repo";
 
 export const viewport = APP_VIEWPORT;
 

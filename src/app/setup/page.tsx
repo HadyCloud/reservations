@@ -1,9 +1,9 @@
-import { AuthShell } from "@/components/AuthShell";
-import { APP_VIEWPORT } from "@/components/brand";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Field, Notice } from "@/components/ui";
-import { setupAction } from "@/lib/auth-actions";
-import { db } from "@/lib/env";
+import { setupAction } from "@/core/auth-actions";
+import { AuthShell } from "@/core/components/AuthShell";
+import { APP_VIEWPORT } from "@/core/components/brand";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Field, Notice } from "@/core/components/ui";
+import { db } from "@/core/env";
 
 export const metadata = { title: "Installation" };
 export const viewport = APP_VIEWPORT;

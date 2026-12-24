@@ -21,17 +21,22 @@ Maison L (Lille) is the first restaurant.
 Next.js 16 (App Router) on Cloudflare Workers through OpenNext, Cloudflare D1 (SQLite, EU), Tailwind 4, zod.
 Emails through each restaurant's Brevo account. No other service.
 
+The code is split so that each service stays on its own:
+
 | Path | What |
 |---|---|
+| `src/core` | Shared by every service: accounts, sessions, invitations, encryption, rate limits, clean-up, and the shared components (`src/core/components`) |
+| `src/modules/reservations` | The booking service: times and capacity (`slots.ts`, `capacity.ts`: pure, unit-tested), SQL (`repo.ts`: every business query is scoped by `restaurant_id`), emails, thank-you emails, GDPR |
 | `src/app/r/[slug]` | Public booking form (+ `public/embed.js`, the loader pasted in websites) |
 | `src/app/api/r/[slug]` | Availability and booking API used by the form |
 | `src/app/app/[slug]` | Restaurant space |
 | `src/app/admin` | Platform admin |
-| `src/app/globals.css`, `src/components/ui.tsx` | Design ("Bordeaux & crème"): colour tokens (linen background, cream sections, bordeaux accents), shared components. The public form keeps the restaurant's colours |
-| `src/lib/slots.ts`, `capacity.ts` | Bookable times and capacity (pure, unit-tested) |
-| `src/lib/repo.ts` | All SQL; every business query is scoped by `restaurant_id` |
+| `src/app/globals.css`, `src/core/components/ui.tsx` | Design ("Bordeaux & crème"): colour tokens (linen background, cream sections, bordeaux accents), shared components. The public form keeps the restaurant's colours |
 | `migrations/` | D1 schema (applied on every deploy) |
 | `worker.ts` | Wraps the OpenNext worker: per-restaurant framing rules (`frame-ancestors`) and the monthly cron |
+
+**`src/core` never imports a module, and a module never imports another one**: only the pages (`src/app`) and
+`worker.ts` put them together. `pnpm lint` refuses anything else (`noRestrictedImports` in `biome.json`).
 
 ### Rules worth knowing
 

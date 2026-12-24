@@ -1,6 +1,6 @@
+import { addDays, formatTime, fromMinutes, toMinutes, weekdayOf } from "@/core/time";
 import { strings } from "./i18n";
 import type { ServiceWindow, Settings, WeekHours } from "./settings";
-import { addDays, formatTime, fromMinutes, toMinutes, weekdayOf } from "./time";
 import type { Lang } from "./validation";
 
 export type Slot = {

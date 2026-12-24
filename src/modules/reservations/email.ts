@@ -1,5 +1,5 @@
-import { decryptSecret } from "./crypto";
-import { encryptionKey, env } from "./env";
+import { decryptSecret } from "@/core/crypto";
+import { encryptionKey, env } from "@/core/env";
 import type { Restaurant } from "./repo";
 
 export type EmailContent = { subject: string; html: string; text: string };

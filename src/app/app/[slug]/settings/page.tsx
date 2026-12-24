@@ -1,12 +1,12 @@
 import { Plus, Sparkles } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { HoursEditor } from "@/components/HoursEditor";
-import { Card, Field, Notice, PageTitle, SelectField } from "@/components/ui";
-import { requireRestaurant } from "@/lib/auth";
-import { db } from "@/lib/env";
-import { formatPhone } from "@/lib/phone";
-import { specialDates, specialHoursText, specialOn } from "@/lib/special";
-import { formatDate, zonedNow } from "@/lib/time";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Card, Field, Notice, PageTitle, SelectField } from "@/core/components/ui";
+import { db } from "@/core/env";
+import { formatDate, zonedNow } from "@/core/time";
+import { requireRestaurant } from "@/modules/reservations/access";
+import { HoursEditor } from "@/modules/reservations/components/HoursEditor";
+import { formatPhone } from "@/modules/reservations/phone";
+import { specialDates, specialHoursText, specialOn } from "@/modules/reservations/special";
 import { addSpecialDateAction, removeSpecialDateAction, settingsAction } from "../actions";
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);

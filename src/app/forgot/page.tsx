@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AuthShell } from "@/components/AuthShell";
-import { APP_VIEWPORT } from "@/components/brand";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Field } from "@/components/ui";
-import { forgotAction } from "@/lib/auth-actions";
+import { AuthShell } from "@/core/components/AuthShell";
+import { APP_VIEWPORT } from "@/core/components/brand";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Field } from "@/core/components/ui";
+import { forgotAction } from "./actions";
 
 export const metadata = { title: "Mot de passe oublié" };
 export const viewport = APP_VIEWPORT;

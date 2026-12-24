@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { buttonClass } from "@/components/ui";
-import { db, sessionSecret } from "@/lib/env";
-import { verifyUnsubscribeToken } from "@/lib/followup";
-import { strings } from "@/lib/i18n";
-import type { Lang } from "@/lib/validation";
+import { buttonClass } from "@/core/components/ui";
+import { db, sessionSecret } from "@/core/env";
+import { verifyUnsubscribeToken } from "@/modules/reservations/followup";
+import { strings } from "@/modules/reservations/i18n";
+import type { Lang } from "@/modules/reservations/validation";
 
 export const metadata = { title: "Désinscription", robots: { index: false, follow: false } };
 

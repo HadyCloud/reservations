@@ -1,11 +1,12 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AuthShell } from "@/components/AuthShell";
-import { APP_VIEWPORT } from "@/components/brand";
-import { buttonClass } from "@/components/ui";
-import { currentUser, userRestaurants } from "@/lib/auth";
-import { logoutAction } from "@/lib/auth-actions";
+import { currentUser } from "@/core/auth";
+import { logoutAction } from "@/core/auth-actions";
+import { AuthShell } from "@/core/components/AuthShell";
+import { APP_VIEWPORT } from "@/core/components/brand";
+import { buttonClass } from "@/core/components/ui";
+import { userRestaurants } from "@/modules/reservations/access";
 
 export const viewport = APP_VIEWPORT;
 

@@ -13,6 +13,54 @@
       "suspicious": { "noArrayIndexKey": "off" }
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/modules/**", "@/app/**", "**/modules/**", "**/app/**"],
+                    "message": "src/core is shared: it cannot depend on a module or a page."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "@/app/**",
+                      "**/reservations/**",
+                      "**/websites/**",
+                      "**/app/**"
+                    ],
+                    "message": "A module imports only src/core and its own files (with relative paths)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "javascript": { "formatter": { "quoteStyle": "double" } },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
 }

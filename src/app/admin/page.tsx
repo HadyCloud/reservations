@@ -1,10 +1,10 @@
 import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { Monogram } from "@/components/brand";
-import { Badge, buttonClass, Card, PageTitle } from "@/components/ui";
-import { requirePlatformAdmin } from "@/lib/auth";
-import { db } from "@/lib/env";
-import { zonedNow } from "@/lib/time";
+import { requirePlatformAdmin } from "@/core/auth";
+import { Monogram } from "@/core/components/brand";
+import { Badge, buttonClass, Card, PageTitle } from "@/core/components/ui";
+import { db } from "@/core/env";
+import { zonedNow } from "@/core/time";
 
 export const metadata = { title: "Restaurants" };
 

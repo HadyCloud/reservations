@@ -1,7 +1,7 @@
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Card, PageTitle } from "@/components/ui";
-import { requireRestaurant } from "@/lib/auth";
-import { isDate, zonedNow } from "@/lib/time";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Card, PageTitle } from "@/core/components/ui";
+import { isDate, zonedNow } from "@/core/time";
+import { requireRestaurant } from "@/modules/reservations/access";
 import { createReservationAction } from "../actions";
 import { BookingFields } from "../BookingFields";
 

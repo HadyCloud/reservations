@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type ActionState, fail, ok } from "@/lib/action-state";
-import { createUserToken, requirePlatformAdmin } from "@/lib/auth";
-import { encryptSecret } from "@/lib/crypto";
-import { canEmail, sendRestaurantEmail } from "@/lib/email";
-import { inviteEmail, testEmail, thankYouEmail } from "@/lib/emails";
-import { db, encryptionKey } from "@/lib/env";
-import { normalizePhone } from "@/lib/phone";
-import { getRestaurantBySlug, type Restaurant } from "@/lib/repo";
-import { baseUrl } from "@/lib/request";
+import { type ActionState, fail, ok } from "@/core/action-state";
+import { createUserToken, requirePlatformAdmin } from "@/core/auth";
+import { encryptSecret } from "@/core/crypto";
+import { db, encryptionKey } from "@/core/env";
+import { baseUrl } from "@/core/request";
+import { originOf, slugify } from "@/core/validation";
+import { canEmail, sendRestaurantEmail } from "@/modules/reservations/email";
+import { inviteEmail, testEmail, thankYouEmail } from "@/modules/reservations/emails";
+import { normalizePhone } from "@/modules/reservations/phone";
+import { getRestaurantBySlug, type Restaurant } from "@/modules/reservations/repo";
 import {
   DEFAULT_SETTINGS,
   hoursSchema,
@@ -18,8 +19,7 @@ import {
   type Special,
   settingsSchema,
   specialSchema,
-} from "@/lib/settings";
-import { originOf, slugify } from "@/lib/validation";
+} from "@/modules/reservations/settings";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);

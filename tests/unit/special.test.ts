@@ -1,7 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { createWebBooking, offeredSlots } from "@/lib/booking";
-import { getReservation, getRestaurantBySlug, type Restaurant } from "@/lib/repo";
-import { DEFAULT_SETTINGS, parseSettings, specialSchema } from "@/lib/settings";
+import { addDays, weekdayOf, zonedNow } from "@/core/time";
+import { createWebBooking, offeredSlots } from "@/modules/reservations/booking";
+import { getReservation, getRestaurantBySlug, type Restaurant } from "@/modules/reservations/repo";
+import { DEFAULT_SETTINGS, parseSettings, specialSchema } from "@/modules/reservations/settings";
 import {
   addSpecialDate,
   inSpecialHours,
@@ -10,14 +11,13 @@ import {
   specialHoursText,
   specialLabelFor,
   specialSlots,
-} from "@/lib/special";
-import { addDays, weekdayOf, zonedNow } from "@/lib/time";
-import { bookingRequestSchema } from "@/lib/validation";
+} from "@/modules/reservations/special";
+import { bookingRequestSchema } from "@/modules/reservations/validation";
 import { createTestDb, insertRestaurant } from "./d1-shim";
 
 // booking.ts reads the database through env.ts: point it at the test database.
 const state = vi.hoisted(() => ({ db: null as unknown }));
-vi.mock("@/lib/env", () => ({
+vi.mock("@/core/env", () => ({
   db: () => state.db,
   env: () => ({}),
   encryptionKey: () => "",

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { WEEKDAYS, type WeekHours } from "@/lib/settings";
-import { inputClass } from "./ui";
+import { inputClass } from "@/core/components/ui";
+import { WEEKDAYS, type WeekHours } from "../settings";
 
 const DAY_NAMES = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 

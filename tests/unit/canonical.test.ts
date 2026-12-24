@@ -1,4 +1,4 @@
-import { canonicalRedirect } from "@/lib/canonical";
+import { canonicalRedirect } from "@/core/canonical";
 
 const OLD = "https://reservations.example.workers.dev";
 const NEW = "https://locabey.com";

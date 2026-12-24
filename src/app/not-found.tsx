@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AuthShell } from "@/components/AuthShell";
-import { APP_VIEWPORT } from "@/components/brand";
-import { buttonClass } from "@/components/ui";
+import { AuthShell } from "@/core/components/AuthShell";
+import { APP_VIEWPORT } from "@/core/components/brand";
+import { buttonClass } from "@/core/components/ui";
 
 export const metadata = { title: "Page introuvable" };
 export const viewport = APP_VIEWPORT;

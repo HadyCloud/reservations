@@ -10,16 +10,22 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { AutoRefresh } from "@/components/AutoRefresh";
-import { Calendar } from "@/components/Calendar";
-import { CalendarPopover } from "@/components/CalendarPopover";
-import { Badge, buttonClass, Card, cx, iconButtonClass, inputClass } from "@/components/ui";
-import { requireRestaurant } from "@/lib/auth";
-import { db } from "@/lib/env";
-import { formatPhone } from "@/lib/phone";
-import { busyDays, listReservations, type ReservationWithCustomer, summarizeDay } from "@/lib/repo";
-import { periodOf } from "@/lib/slots";
-import { isSpecialDate, specialDates, specialHoursText, specialOn } from "@/lib/special";
+import { AutoRefresh } from "@/core/components/AutoRefresh";
+import { Badge, buttonClass, Card, cx, iconButtonClass, inputClass } from "@/core/components/ui";
+import { db } from "@/core/env";
+import { addDays, formatDate, formatTime, isDate, toMinutes, zonedNow } from "@/core/time";
+import { requireRestaurant } from "@/modules/reservations/access";
+import { Calendar } from "@/modules/reservations/components/Calendar";
+import { CalendarPopover } from "@/modules/reservations/components/CalendarPopover";
+import { formatPhone } from "@/modules/reservations/phone";
+import {
+  busyDays,
+  listReservations,
+  type ReservationWithCustomer,
+  summarizeDay,
+} from "@/modules/reservations/repo";
+import { periodOf } from "@/modules/reservations/slots";
+import { isSpecialDate, specialDates, specialHoursText, specialOn } from "@/modules/reservations/special";
 import {
   displayStatus,
   FILTER_LABELS,
@@ -28,8 +34,7 @@ import {
   isFilter,
   matchesFilter,
   STATUS_LABELS,
-} from "@/lib/status";
-import { addDays, formatDate, formatTime, isDate, toMinutes, zonedNow } from "@/lib/time";
+} from "@/modules/reservations/status";
 import { changeStatusAction } from "./actions";
 import { PendingButtons } from "./StatusButtons";
 

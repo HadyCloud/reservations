@@ -1,13 +1,13 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { rateLimit } from "@/core/rate-limit";
 import {
   getReservation,
   holdsForDay,
   insertReservationIfRoom,
   listReservations,
-  rateLimit,
   summarizeDay,
   upsertCustomer,
-} from "@/lib/repo";
+} from "@/modules/reservations/repo";
 import { createTestDb, insertRestaurant, MAISON_HOURS } from "./d1-shim";
 
 const DAY = "2026-12-08"; // Tuesday

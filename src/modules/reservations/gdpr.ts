@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { expiredRows } from "@/core/cleanup";
 
 /**
  * Monthly clean-up (cron in worker.ts):
@@ -19,15 +20,12 @@ export async function monthlyCleanup(db: D1Database, now = new Date()): Promise<
     )
     .bind(cutoffDate)
     .run();
-  const ts = now.getTime();
   await db.batch([
     db.prepare(
       `UPDATE reservations SET note = NULL
        WHERE note IS NOT NULL AND customer_id IN (SELECT id FROM customers WHERE phone LIKE 'anon-%')`,
     ),
-    db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(ts),
-    db.prepare("DELETE FROM tokens WHERE expires_at < ? OR used_at IS NOT NULL").bind(ts),
-    db.prepare("DELETE FROM rate_limits WHERE window_start < ?").bind(ts - 24 * 60 * 60 * 1000),
+    ...expiredRows(db, now),
   ]);
   return { anonymized: res.meta.changes ?? 0 };
 }

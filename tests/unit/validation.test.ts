@@ -1,7 +1,8 @@
-import { splitName } from "@/lib/names";
-import { emailKey, formatPhone, isEmailKey, normalizePhone, realPhone } from "@/lib/phone";
-import { displayStatus } from "@/lib/status";
-import { bookingRequestSchema, originOf, slugify, staffBookingSchema } from "@/lib/validation";
+import { originOf, slugify } from "@/core/validation";
+import { splitName } from "@/modules/reservations/names";
+import { emailKey, formatPhone, isEmailKey, normalizePhone, realPhone } from "@/modules/reservations/phone";
+import { displayStatus } from "@/modules/reservations/status";
+import { bookingRequestSchema, staffBookingSchema } from "@/modules/reservations/validation";
 
 describe("phone", () => {
   it("normalises French and international numbers", () => {
@@ -113,7 +114,7 @@ describe("helpers", () => {
 
 describe("matchesFilter mirrors the SQL filters", () => {
   it("classifies a day's bookings", async () => {
-    const { matchesFilter } = await import("@/lib/status");
+    const { matchesFilter } = await import("@/modules/reservations/status");
     const now = { date: "2026-12-08", minutes: 900 };
     const lunchPending = { status: "pending" as const, date: "2026-12-08", start_min: 720, duration_min: 90 };
     const dinner = { status: "confirmed" as const, date: "2026-12-08", start_min: 1140, duration_min: 90 };

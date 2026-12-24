@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { DEFAULT_SETTINGS } from "@/modules/reservations/settings";
 import {
   firstBookableDate,
   hoursParts,
@@ -7,7 +7,7 @@ import {
   openingHoursLine,
   periodOf,
   slotsForDate,
-} from "@/lib/slots";
+} from "@/modules/reservations/slots";
 import { MAISON_HOURS } from "./d1-shim";
 
 const times = (date: string) => slotsForDate(date, MAISON_HOURS, DEFAULT_SETTINGS).map((s) => s.time);

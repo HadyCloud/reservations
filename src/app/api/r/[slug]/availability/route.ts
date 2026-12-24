@@ -1,7 +1,7 @@
-import { availability } from "@/lib/booking";
-import { db } from "@/lib/env";
-import { getRestaurantBySlug } from "@/lib/repo";
-import { isDate } from "@/lib/time";
+import { db } from "@/core/env";
+import { isDate } from "@/core/time";
+import { availability } from "@/modules/reservations/booking";
+import { getRestaurantBySlug } from "@/modules/reservations/repo";
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

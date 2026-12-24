@@ -36,8 +36,3 @@ export function encryptionKey(): string {
   if (DEV) return "ZGV2LW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE="; // "dev-only-encryption-key-32bytes!"
   throw new Error("ENCRYPTION_KEY is not set (Cloudflare → Settings → Variables and Secrets)");
 }
-
-/** Cloudflare's always-pass test key when no real key is configured (local dev, first deploy). */
-export function turnstileSiteKey(): string | null {
-  return env().TURNSTILE_SITE_KEY || (DEV ? "1x00000000000000000000AA" : null);
-}

@@ -1,4 +1,4 @@
-import { fits, peakLoad } from "@/lib/capacity";
+import { fits, peakLoad } from "@/modules/reservations/capacity";
 
 const h = (time: string, partySize: number, durationMin = 90) => {
   const [hh = "0", mm = "0"] = time.split(":");

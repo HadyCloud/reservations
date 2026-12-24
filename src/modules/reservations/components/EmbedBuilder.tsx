@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buttonClass, inputClass, Label } from "./ui";
+import { buttonClass, inputClass, Label } from "@/core/components/ui";
 
 type Look = { accent: string; bg: string; fg: string; radius: number; font: string; lang: string };
 

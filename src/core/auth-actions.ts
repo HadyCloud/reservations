@@ -1,14 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { type ActionState, fail, ok } from "./action-state";
-import { createSession, createUserToken, destroySession, findUserToken, markTokenUsed } from "./auth";
+import { type ActionState, fail } from "./action-state";
+import { createSession, destroySession, findUserToken, markTokenUsed } from "./auth";
 import { hashPassword, verifyPassword } from "./crypto";
-import { sendRestaurantEmail } from "./email";
-import { inviteEmail } from "./emails";
 import { db, env } from "./env";
-import { getRestaurantById, rateLimit } from "./repo";
-import { baseUrl, clientIp } from "./request";
+import { rateLimit } from "./rate-limit";
+import { clientIp } from "./request";
 import { passwordSchema } from "./validation";
 
 const str = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
@@ -84,38 +82,4 @@ export async function setPasswordAction(token: string, _: ActionState, data: For
   await markTokenUsed(found.id);
   await createSession(found.user_id);
   redirect("/");
-}
-
-/**
- * "Mot de passe oublié": the link is emailed through the Brevo account of one of the user's restaurants.
- * The answer is the same whether or not the address exists.
- */
-export async function forgotAction(_: ActionState, data: FormData): Promise<ActionState> {
-  const email = str(data, "email").toLowerCase();
-  const done = ok(
-    "Si un compte existe pour cette adresse, un lien vient d'être envoyé. Sinon, demandez un lien à votre administrateur.",
-  );
-  const database = db();
-  if (!(await rateLimit(database, `forgot:${await clientIp()}`, 5, 60 * 60 * 1000))) return done;
-  const user = await database
-    .prepare("SELECT id FROM users WHERE email = ?")
-    .bind(email)
-    .first<{ id: number }>();
-  if (!user) return done;
-  const membership = await database
-    .prepare(
-      `SELECT r.id FROM memberships m JOIN restaurants r ON r.id = m.restaurant_id
-       WHERE m.user_id = ? AND r.email_from IS NOT NULL AND r.brevo_key_enc IS NOT NULL LIMIT 1`,
-    )
-    .bind(user.id)
-    .first<{ id: number }>();
-  const restaurant = membership ? await getRestaurantById(database, membership.id) : null;
-  if (!restaurant) return done;
-  const token = await createUserToken(user.id, "reset");
-  await sendRestaurantEmail(
-    restaurant,
-    { email },
-    inviteEmail(restaurant.name, `${await baseUrl()}/invite/${token}`, true),
-  );
-  return done;
 }

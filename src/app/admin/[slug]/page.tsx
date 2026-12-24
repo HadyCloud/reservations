@@ -1,14 +1,14 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmbedBuilder } from "@/components/EmbedBuilder";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, buttonClass, Card, Field, Notice, PageTitle, SelectField } from "@/components/ui";
-import { requirePlatformAdmin } from "@/lib/auth";
-import { canEmail } from "@/lib/email";
-import { db } from "@/lib/env";
-import { getRestaurantBySlug } from "@/lib/repo";
-import { baseUrl } from "@/lib/request";
+import { requirePlatformAdmin } from "@/core/auth";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Badge, buttonClass, Card, Field, Notice, PageTitle, SelectField } from "@/core/components/ui";
+import { db } from "@/core/env";
+import { baseUrl } from "@/core/request";
+import { EmbedBuilder } from "@/modules/reservations/components/EmbedBuilder";
+import { canEmail } from "@/modules/reservations/email";
+import { getRestaurantBySlug } from "@/modules/reservations/repo";
 import {
   addMemberAction,
   inviteLinkAction,

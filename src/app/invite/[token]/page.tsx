@@ -1,9 +1,9 @@
-import { AuthShell } from "@/components/AuthShell";
-import { APP_VIEWPORT } from "@/components/brand";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Field, Notice } from "@/components/ui";
-import { findUserToken } from "@/lib/auth";
-import { setPasswordAction } from "@/lib/auth-actions";
+import { findUserToken } from "@/core/auth";
+import { setPasswordAction } from "@/core/auth-actions";
+import { AuthShell } from "@/core/components/AuthShell";
+import { APP_VIEWPORT } from "@/core/components/brand";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Field, Notice } from "@/core/components/ui";
 
 export const metadata = { title: "Choisir un mot de passe" };
 export const viewport = APP_VIEWPORT;

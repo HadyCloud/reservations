@@ -1,10 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { hmac, safeEqual } from "./crypto";
+import { hmac, safeEqual } from "@/core/crypto";
+import { addDays, zonedNow } from "@/core/time";
 import { canEmail, sendRestaurantEmail } from "./email";
 import { thankYouEmail } from "./emails";
 import { fullName } from "./names";
 import { logEvent, type RestaurantRow, toRestaurant } from "./repo";
-import { addDays, zonedNow } from "./time";
 import type { Lang } from "./validation";
 
 /** Daily at 10:00 UTC (11:00 in Paris in winter, noon in summer): see wrangler.jsonc. */

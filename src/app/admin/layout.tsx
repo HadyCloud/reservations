@@ -1,10 +1,10 @@
 import { LogOut, Plus, Store } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { APP_VIEWPORT, BrandMark, headerLinkClass } from "@/components/brand";
-import { NavLink } from "@/components/NavLink";
-import { requirePlatformAdmin } from "@/lib/auth";
-import { logoutAction } from "@/lib/auth-actions";
+import { requirePlatformAdmin } from "@/core/auth";
+import { logoutAction } from "@/core/auth-actions";
+import { APP_VIEWPORT, BrandMark, headerLinkClass } from "@/core/components/brand";
+import { NavLink } from "@/core/components/NavLink";
 
 export const metadata = { title: { default: "Admin", template: "%s · Admin" } };
 export const viewport = APP_VIEWPORT;

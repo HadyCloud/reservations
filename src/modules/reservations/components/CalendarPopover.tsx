@@ -2,7 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { cx, iconButtonClass } from "./ui";
+import { cx, iconButtonClass } from "@/core/components/ui";
 
 /**
  * Calendar button next to the day title (phones and tablets: on large screens the calendar sits in the side

@@ -1,8 +1,8 @@
-import { HoursEditor } from "@/components/HoursEditor";
-import { Card, Field, SelectField, TextArea } from "@/components/ui";
-import { formatPhone } from "@/lib/phone";
-import type { Restaurant } from "@/lib/repo";
-import { DEFAULT_SPECIAL, type WeekHours } from "@/lib/settings";
+import { Card, Field, SelectField, TextArea } from "@/core/components/ui";
+import { HoursEditor } from "@/modules/reservations/components/HoursEditor";
+import { formatPhone } from "@/modules/reservations/phone";
+import type { Restaurant } from "@/modules/reservations/repo";
+import { DEFAULT_SPECIAL, type WeekHours } from "@/modules/reservations/settings";
 
 const LUNCH = { open: "12:00", close: "15:00" };
 const DINNER = { open: "19:00", close: "23:00" };

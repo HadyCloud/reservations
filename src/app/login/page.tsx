@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AuthShell } from "@/components/AuthShell";
-import { APP_VIEWPORT } from "@/components/brand";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { Field } from "@/components/ui";
-import { currentUser } from "@/lib/auth";
-import { loginAction } from "@/lib/auth-actions";
+import { currentUser } from "@/core/auth";
+import { loginAction } from "@/core/auth-actions";
+import { AuthShell } from "@/core/components/AuthShell";
+import { APP_VIEWPORT } from "@/core/components/brand";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { Field } from "@/core/components/ui";
 
 export const metadata = { title: "Connexion" };
 export const viewport = APP_VIEWPORT;

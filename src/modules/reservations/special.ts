@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { formatTime, toMinutes } from "@/core/time";
 import type { ServiceWindow, Settings, Special } from "./settings";
 import { closeMinutes, type Slot, slotsInWindow } from "./slots";
-import { formatTime, toMinutes } from "./time";
 
 /**
  * Special nights (e.g. "Open Wings"): a custom booking button set in the platform admin (settings.special:

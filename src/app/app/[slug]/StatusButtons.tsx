@@ -2,9 +2,9 @@
 
 import { Ban, Check, RotateCcw, UserX, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { buttonClass, inputClass } from "@/components/ui";
-import type { ActionState } from "@/lib/action-state";
+import type { ActionState } from "@/core/action-state";
+import { ActionForm, SubmitButton } from "@/core/components/forms";
+import { buttonClass, inputClass } from "@/core/components/ui";
 
 type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
 

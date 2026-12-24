@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import type { EmailContent } from "@/lib/email";
-import { thankYouEmail } from "@/lib/emails";
-import { sendThankYous, unsubscribeToken, verifyUnsubscribeToken } from "@/lib/followup";
+import type { EmailContent } from "@/modules/reservations/email";
+import { thankYouEmail } from "@/modules/reservations/emails";
+import { sendThankYous, unsubscribeToken, verifyUnsubscribeToken } from "@/modules/reservations/followup";
 import { createTestDb, insertRestaurant } from "./d1-shim";
 
 const SECRET = "test-session-secret";

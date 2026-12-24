@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
-import { canEmail } from "@/lib/email";
-import { db, turnstileSiteKey } from "@/lib/env";
-import { getRestaurantBySlug } from "@/lib/repo";
-import { firstBookableDate } from "@/lib/slots";
-import { specialDates, specialHoursText, specialOn } from "@/lib/special";
-import { parseTheme, readableOn } from "@/lib/theme";
-import { addDays, zonedNow } from "@/lib/time";
-import { parseLang } from "@/lib/validation";
+import { db } from "@/core/env";
+import { addDays, zonedNow } from "@/core/time";
+import { canEmail } from "@/modules/reservations/email";
+import { getRestaurantBySlug } from "@/modules/reservations/repo";
+import { firstBookableDate } from "@/modules/reservations/slots";
+import { specialDates, specialHoursText, specialOn } from "@/modules/reservations/special";
+import { parseTheme, readableOn } from "@/modules/reservations/theme";
+import { turnstileSiteKey } from "@/modules/reservations/turnstile";
+import { parseLang } from "@/modules/reservations/validation";
 import { BookingForm } from "./BookingForm";
 
 type Props = {
