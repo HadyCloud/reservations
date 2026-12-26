@@ -119,7 +119,8 @@ export function BookingForm({
   const widgetId = useRef<string | null>(null);
   useParentHeight(embed);
   // Date and party size are controlled: a choice made before hydration would be silently reset by React,
-  // so they stay disabled until the form is live (a fraction of a second, longer on slow phones).
+  // so they stay disabled until the form is live (a fraction of a second, longer on slow phones). So does the
+  // button: sent by the browser itself, the booking would be lost.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
@@ -344,7 +345,8 @@ export function BookingForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    // method: should the browser ever send the form itself, the customer's details stay out of the address.
+    <form method="post" onSubmit={submit} noValidate className="space-y-5">
       {!embed && <h1 className="text-2xl font-bold">{s.title}</h1>}
 
       {special && (
@@ -607,7 +609,7 @@ export function BookingForm({
                 {s.requiredNote}
               </p>
 
-              <button type="submit" className="resa-btn" disabled={sending}>
+              <button type="submit" className="resa-btn" disabled={sending || !ready}>
                 {sending ? s.sending : s.submit}
               </button>
               <p className="text-[0.75rem] leading-relaxed" style={{ color: "var(--resa-muted)" }}>

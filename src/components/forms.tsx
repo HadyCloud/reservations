@@ -1,15 +1,33 @@
 "use client";
 
-import { createContext, type ReactNode, startTransition, useActionState, useContext, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/lib/action-state";
 import { type ButtonVariant, buttonClass, inputClass, Notice } from "./ui";
 
 const PendingContext = createContext(false);
 
+const never = () => () => {};
+/** False until the scripts of the page run: before that, a click cannot ask for a confirmation. */
+const useReady = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+
 /**
- * Form bound to a server action. Submits without React's automatic reset, so what the user typed
- * stays in place when the server returns an error.
+ * Form bound to a server action. `onSubmit` replaces React's own submission, whose automatic reset would empty the
+ * fields when the server returns an error. `action` is for a click made before the scripts run: without it the
+ * browser would send the form its own way, with everything typed (the password too) in the address.
  */
 export function ActionForm({
   action,
@@ -24,6 +42,7 @@ export function ActionForm({
   return (
     <form
       className={className}
+      action={dispatch}
       onSubmit={(e) => {
         e.preventDefault();
         const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -68,13 +87,14 @@ export function SubmitButton({
 }) {
   const status = useFormStatus();
   const inActionForm = useContext(PendingContext);
+  const ready = useReady();
   const pending = status.pending || inActionForm;
   return (
     <button
       type="submit"
       name={name}
       value={value}
-      disabled={pending}
+      disabled={pending || (Boolean(confirm) && !ready)}
       className={buttonClass(variant, className)}
       onClick={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();

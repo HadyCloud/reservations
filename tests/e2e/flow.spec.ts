@@ -182,6 +182,54 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(resto.getByText("2 couverts réservés")).toBeVisible();
   });
 
+  await test.step("clicked before the scripts run, a form still works, with nothing typed in the address", async () => {
+    const early = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+    const signIn = async (password: string) => {
+      await early.goto("/login");
+      await early.fill('input[name="email"]', ADMIN.email);
+      await early.fill('input[name="password"]', password);
+      await early.getByRole("button", { name: "Se connecter" }).click();
+    };
+    /** The customer search is the only form allowed to write what it holds in the address. */
+    const expectNoLeak = async (path: string) => {
+      expect((await early.goto(path))?.status()).toBe(200);
+      expect(await early.locator("main form").count()).toBeGreaterThan(0);
+      await expect(early.locator('form:not([method="post" i]):not(search form)')).toHaveCount(0);
+    };
+    await signIn("un-autre-mot-de-passe");
+    await expect(alertIn(early)).toHaveText("Email ou mot de passe incorrect.");
+    expect(new URL(early.url()).search).toBe("");
+    for (const path of ["/login", "/forgot"]) await expectNoLeak(path);
+    await signIn(ADMIN.password);
+    await early.waitForURL("**/admin");
+    const space = "/app/maison-l";
+    for (const path of [
+      "/admin/new",
+      "/admin/maison-l",
+      space,
+      `${space}/new`,
+      `${space}/settings`,
+      "/r/maison-l",
+    ])
+      await expectNoLeak(path);
+    // The booking form needs the scripts (they ask for the times): its button waits for them.
+    await expect(early.locator('button[type="submit"]')).toBeDisabled();
+    // So does a button that asks for a confirmation.
+    await early.goto("/admin/maison-l");
+    await expect(early.getByRole("button", { name: "Lien nouveau mot de passe" })).toBeEnabled();
+    await expect(early.getByRole("button", { name: "Retirer" })).toBeDisabled();
+    // An activation link asked for, then opened, just as early.
+    await early.goto("/admin/le-petit-test");
+    await early.getByRole("button", { name: "Lien d'activation" }).click();
+    const link = await early.locator('input[aria-label="Lien"]').inputValue();
+    expect(new URL(early.url()).search).toBe("");
+    await expectNoLeak(link);
+    for (const field of await early.locator('input[type="password"]').all())
+      await field.fill("motdepasse-resto-2");
+    await early.getByRole("button", { name: /Enregistrer/ }).click();
+    await early.waitForURL("**/app/le-petit-test");
+  });
+
   await test.step("phone booking beyond capacity needs « Forcer »", async () => {
     await resto.goto("/app/maison-l/new");
     await resto.fill('input[name="date"]', TUESDAY);
