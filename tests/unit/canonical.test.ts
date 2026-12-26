@@ -23,6 +23,16 @@ describe("moving to the platform's own address", () => {
     expect(canonicalRedirect("GET", "https://www.locabey.com/", NEW)).toBe(`${NEW}/`);
   });
 
+  it("moves every page from http:// to https://, never the other way round", () => {
+    expect(canonicalRedirect("GET", "http://locabey.com/login", NEW)).toBe(`${NEW}/login`);
+    expect(canonicalRedirect("GET", "http://locabey.com/r/maison-l?embed=1", NEW)).toBe(
+      `${NEW}/r/maison-l?embed=1`,
+    );
+    expect(canonicalRedirect("GET", "http://www.locabey.com/login", NEW)).toBe(`${NEW}/login`);
+    expect(canonicalRedirect("GET", `${NEW}/login`, "http://locabey.com")).toBeNull();
+    expect(canonicalRedirect("POST", "http://locabey.com/login", NEW)).toBeNull();
+  });
+
   it("keeps the booking form, its API, embed.js and assets on every address", () => {
     for (const path of ["/r/maison-l", "/r/maison-l?embed=1", "/api/r/maison-l/availability", "/embed.js"])
       expect(canonicalRedirect("GET", `${OLD}${path}`, NEW)).toBeNull();
