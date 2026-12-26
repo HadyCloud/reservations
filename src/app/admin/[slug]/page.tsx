@@ -92,7 +92,12 @@ export default async function AdminRestaurantPage({
           {r.name}
         </PageTitle>
         <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-          <a href={r.website} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+          <a
+            href={r.website}
+            target="_blank"
+            rel="noreferrer"
+            className="wrap-anywhere underline underline-offset-4"
+          >
             {r.website.replace(/^https?:\/\//, "")}
           </a>
           <span aria-hidden="true">·</span>
@@ -111,7 +116,7 @@ export default async function AdminRestaurantPage({
           <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
             Code à coller dans le site du client
           </h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm wrap-anywhere text-muted">
             Il affiche la section « Réserver », reliée à ce restaurant, à l&apos;endroit où il est collé. Il
             ne fonctionne que sur <strong>{r.website}</strong>
             {r.allowedOrigins.length > 0 && ` et ${r.allowedOrigins.join(", ")}`}.
@@ -120,7 +125,7 @@ export default async function AdminRestaurantPage({
         <EmbedBuilder origin={origin} slug={r.slug} name={r.name} />
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="space-y-4">
           <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Comptes</h2>
           {members.length === 0 && (
@@ -130,8 +135,8 @@ export default async function AdminRestaurantPage({
             {members.map((m) => (
               <li key={m.id} className="space-y-2 py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-ink">{m.name || m.email}</span>
-                  {m.name && <span className="text-sm text-muted">{m.email}</span>}
+                  <span className="font-semibold wrap-anywhere text-ink">{m.name || m.email}</span>
+                  {m.name && <span className="text-sm wrap-anywhere text-muted">{m.email}</span>}
                   <Badge>{m.role === "owner" ? "Responsable" : "Équipe"}</Badge>
                   {m.activated ? (
                     <Badge tone="confirmed">Activé</Badge>
@@ -185,7 +190,7 @@ export default async function AdminRestaurantPage({
         <Card className="space-y-4">
           <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Emails</h2>
           {emailReady ? (
-            <p className="text-sm text-muted">
+            <p className="text-sm wrap-anywhere text-muted">
               Envoi depuis <strong>{r.email_from}</strong> via le compte Brevo du restaurant. Les réponses des
               clients arrivent sur <strong>{r.reservation_email}</strong>.
             </p>

@@ -37,7 +37,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ slug:
             Client depuis le {formatDate(customer.created_at.slice(0, 10), "fr", { weekday: undefined })}
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {customer.phone.startsWith("anon-") ? (
             <span className="text-sm text-muted">Données anonymisées (inactif depuis 3 ans)</span>
           ) : (
