@@ -46,6 +46,9 @@ Emails through each restaurant's Brevo account. No other service.
   at most 60 days ahead; online parties up to 10. All editable per restaurant in Réglages.
 - **Framing**: the form only displays on the restaurant's declared website (with or without `www`) and the extra
   addresses listed in its admin sheet. Every other page refuses to be framed.
+- **What is typed stays out of the address**: a form clicked before the scripts run is sent to the server like any
+  other (`action` in `ActionForm`); buttons that ask for a confirmation and the booking form's button wait for the
+  scripts. Pages opened in `http://` move to `https://`, and the logs drop what follows `?`.
 - **Anti-spam**: honeypot field, rate limits (per IP, max 3 upcoming online bookings per phone number or email), optional Cloudflare
   Turnstile.
 - **After the visit** (admin → restaurant sheet → *Après la visite*): every day at 10:00 UTC (11:00 in Paris in

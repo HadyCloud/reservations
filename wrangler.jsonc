@@ -31,5 +31,6 @@
   "triggers": { "crons": ["0 10 * * *", "0 3 1 * *"] },
   // Variables and secrets are set in the dashboard (Settings → Variables and Secrets); keep them on deploy.
   "keep_vars": true,
-  "observability": { "enabled": true }
+  // The logs keep the path of each request but not what follows "?" (the customer search holds names and numbers).
+  "observability": { "enabled": true, "redact_query_string": true }
 }
