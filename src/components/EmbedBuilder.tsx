@@ -87,9 +87,9 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 items-end gap-3">
           {(["accent", "bg", "fg"] as const).map((k) => (
             <div key={k}>
               <Label htmlFor={`look-${k}`}>
@@ -105,7 +105,7 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div>
             <Label htmlFor="look-radius">Arrondis</Label>
             <select
@@ -134,7 +134,7 @@ export function Reservation({ lang = "${look.lang}" }: { lang?: "fr" | "en" | "a
               <option value="auto">Celle du site</option>
             </select>
           </div>
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <Label htmlFor="look-font">Police Google</Label>
             <input
               id="look-font"

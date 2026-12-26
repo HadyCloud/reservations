@@ -395,4 +395,39 @@ test("admin → restaurant → booking from the website → restaurateur", async
     await expect(resto.getByText("Open Wings · 19h–23h")).toBeVisible();
     await expect(resto.locator("li").filter({ hasText: "Nora Wings" }).getByText("Open Wings")).toBeVisible();
   });
+
+  await test.step("on a small phone, no page of the dashboard is wider than the screen", async () => {
+    const phone = await admin.context().newPage();
+    await phone.setViewportSize({ width: 320, height: 640 });
+    // A long web address and a long email, which cannot be cut at a space.
+    await phone.goto("/admin/le-petit-test");
+    await phone.fill('input[name="website"]', "https://preview-du-petit-test.restaurants.example.com");
+    await phone.getByRole("button", { name: "Enregistrer la fiche" }).click();
+    await expect(phone.getByText("Restaurant enregistré.")).toBeVisible();
+    await phone.goto("/app/le-petit-test/new");
+    await phone.fill('input[name="date"]', TUESDAY);
+    await phone.fill('input[name="firstName"]', "Camille");
+    await phone.fill('input[name="email"]', "camille.martin.reservations@entreprise-familiale.example.com");
+    await phone.getByRole("button", { name: "Enregistrer la réservation" }).click();
+    await phone.waitForURL(/\/reservations\/\d+/);
+    const booking = new URL(phone.url()).pathname;
+    const customer = (await phone.getByRole("link", { name: "Fiche client" }).getAttribute("href")) ?? "";
+    const space = "/app/le-petit-test";
+    for (const path of [
+      "/admin",
+      "/admin/new",
+      "/admin/maison-l",
+      "/admin/le-petit-test",
+      `${space}?date=${TUESDAY}`,
+      `${space}/new`,
+      `${space}/settings`,
+      booking,
+      customer,
+    ]) {
+      await phone.goto(path);
+      const width = await phone.evaluate(() => document.documentElement.scrollWidth);
+      expect.soft(width, path).toBe(320);
+    }
+    await phone.close();
+  });
 });

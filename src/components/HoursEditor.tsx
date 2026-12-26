@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { WEEKDAYS, type WeekHours } from "@/lib/settings";
-import { inputClass } from "./ui";
+import { cx, inputClass } from "./ui";
 
 const DAY_NAMES = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+/** Shrinks with the phone; on the narrowest ones, Chrome's clock icon would hide the end of the time. */
+const timeClass = `${inputClass} w-[7.5rem] min-h-10 min-w-0 py-1 max-[22rem]:[&::-webkit-calendar-picker-indicator]:hidden`;
 
 /** Opening hours per weekday (several services per day). Submits a JSON field named `name`. */
 export function HoursEditor({ name, initial }: { name: string; initial: WeekHours }) {
@@ -23,14 +25,20 @@ export function HoursEditor({ name, initial }: { name: string; initial: WeekHour
             className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2 sm:flex-nowrap"
           >
             <span className="w-24 shrink-0 text-sm font-semibold text-ink">{DAY_NAMES[day]}</span>
-            <div className="flex flex-1 flex-wrap items-center gap-2">
+            {/* On a phone, the times take the whole line and shrink with it. */}
+            <div
+              className={cx(
+                "flex min-w-0 flex-1 flex-wrap items-center gap-2",
+                windows.length > 0 && "basis-full sm:basis-0",
+              )}
+            >
               {windows.length === 0 && <span className="text-sm text-muted">Fermé</span>}
               {windows.map((w, i) => (
-                <span key={i} className="flex items-center gap-1">
+                <span key={i} className="flex min-w-0 items-center gap-1">
                   <input
                     type="time"
                     aria-label={`${DAY_NAMES[day]}, service ${i + 1}, ouverture`}
-                    className={`${inputClass} w-[7.5rem] min-h-10 py-1`}
+                    className={timeClass}
                     value={w.open}
                     step={900}
                     onChange={(e) =>
@@ -41,7 +49,7 @@ export function HoursEditor({ name, initial }: { name: string; initial: WeekHour
                   <input
                     type="time"
                     aria-label={`${DAY_NAMES[day]}, service ${i + 1}, fermeture`}
-                    className={`${inputClass} w-[7.5rem] min-h-10 py-1`}
+                    className={timeClass}
                     value={w.close}
                     step={900}
                     onChange={(e) =>

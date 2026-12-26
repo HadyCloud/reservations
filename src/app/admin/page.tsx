@@ -62,7 +62,7 @@ export default async function AdminHome() {
           </Link>
         </Card>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {rows.map((r) => (
             <li key={r.slug}>
               <Card className="flex h-full flex-col gap-3">

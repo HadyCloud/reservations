@@ -139,7 +139,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
               <StickyNote aria-hidden="true" className="size-3.5" />
               Note du client
             </p>
-            <p className="mt-1 whitespace-pre-line">{r.note}</p>
+            <p className="mt-1 whitespace-pre-line wrap-anywhere">{r.note}</p>
           </div>
         )}
         {r.decline_reason && (
